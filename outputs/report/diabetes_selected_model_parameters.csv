@@ -1,0 +1,14 @@
+Thông số,Giá trị
+Bộ dữ liệu,BRFSS 2015
+Phiên bản,Baseline
+Mô hình,MLP
+Tiêu chí lựa chọn,Test ROC-AUC
+Điểm CV,0.25690435092340974
+Tham số tốt nhất,"{""model__alpha"": 0.0001, ""model__hidden_layer_sizes"": [64]}"
+Ngưỡng tối ưu,0.24
+Số fold CV,4
+Random state,42
+Số mẫu train,202944
+Số mẫu test,50736
+Tiền xử lý,Median imputation → StandardScaler
+Test ROC-AUC,0.8256165763174359

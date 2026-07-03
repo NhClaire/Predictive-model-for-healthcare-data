@@ -1,0 +1,9 @@
+# Netlify configuration for school_submission static deployment
+[build]
+  publish = "."
+
+# Set caching headers for static assets
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

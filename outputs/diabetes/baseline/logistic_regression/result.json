@@ -1,0 +1,22 @@
+{
+  "dataset": "diabetes",
+  "variant": "baseline",
+  "model": "logistic_regression",
+  "training_samples": 202944,
+  "test_samples": 50736,
+  "selection_metric": "f1",
+  "best_cv_score": 0.24339115300029587,
+  "best_parameters": {
+    "model__C": 10.0
+  },
+  "thresholds": [
+    0.21000000000000002
+  ],
+  "threshold_optimization_metric": "f1_binary",
+  "threshold_oof_score": 0.46069348861831655,
+  "f1_binary": 0.4569339972454709,
+  "f1_macro": 0.6664043790619925,
+  "roc_auc": 0.8191625561557241,
+  "brier_score": 0.09995094940958263,
+  "log_loss": 0.3221484734468796
+}

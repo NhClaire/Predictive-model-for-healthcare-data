@@ -1,0 +1,14 @@
+Thông số,Giá trị
+Bộ dữ liệu,BCGE
+Phiên bản,Baseline
+Mô hình,Logistic Regression
+Tiêu chí lựa chọn,CV macro-F1
+Điểm CV,0.9740481740481741
+Tham số tốt nhất,"{""model__C"": 1.0}"
+Ngưỡng tối ưu,0.18; 0.17; 0.03; 0.32; 0.33; 0.03
+Số fold CV,4
+Random state,42
+Số mẫu train,120
+Số mẫu test,31
+Tiền xử lý,Median imputation → ANOVA top 100 → StandardScaler
+Đa lớp,OvR; dự đoán bằng argmax(probability/threshold)

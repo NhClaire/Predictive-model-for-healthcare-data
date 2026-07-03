@@ -1,0 +1,21 @@
+{
+  "dataset": "diabetes",
+  "variant": "smoteenn",
+  "model": "logistic_regression",
+  "training_samples": 202944,
+  "test_samples": 50736,
+  "best_cv_score": 0.4305235575087256,
+  "best_parameters": {
+    "model__C": 10.0
+  },
+  "thresholds": [
+    0.8
+  ],
+  "threshold_optimization_metric": "f1_binary",
+  "threshold_oof_score": 0.46020889812432053,
+  "f1_binary": 0.4565707684691127,
+  "f1_macro": 0.6689826817265425,
+  "roc_auc": 0.8193395311524183,
+  "brier_score": 0.21580028174535948,
+  "log_loss": 0.6933254405259274
+}

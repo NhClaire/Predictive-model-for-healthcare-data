@@ -1,0 +1,37 @@
+{
+  "dataset": "breast_cancer",
+  "variant": "baseline",
+  "model": "mlp",
+  "training_samples": 120,
+  "test_samples": 31,
+  "selection_metric": "f1_macro",
+  "best_cv_score": 0.6295151607651608,
+  "best_parameters": {
+    "model__alpha": 0.0001,
+    "model__hidden_layer_sizes": [
+      64
+    ]
+  },
+  "thresholds": [
+    0.18000000000000002,
+    0.22,
+    0.62,
+    0.47000000000000003,
+    0.35000000000000003,
+    0.18000000000000002
+  ],
+  "threshold_optimization_metric": "f1_ovr_per_class",
+  "threshold_oof_score": [
+    0.7142857142857143,
+    0.8955223880597015,
+    1.0,
+    0.8888888888888888,
+    0.7307692307692307,
+    0.5
+  ],
+  "f1_weighted": 0.8387096774193549,
+  "f1_macro": 0.8111111111111112,
+  "roc_auc": 0.9800137431284358,
+  "brier_score": 0.2718766853060181,
+  "log_loss": 0.5619961033743748
+}

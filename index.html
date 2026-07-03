@@ -1,0 +1,2473 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CliSuppo - Clinical Decision Support System</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- FontAwesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', 'sans-serif'],
+                        outfit: ['"Inter"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef8ff',
+                            100: '#d8eeff',
+                            500: '#0091ff',
+                            600: '#0077e6',
+                            900: '#003366',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background-color: #f1f5f9; /* màu trắng xám nhẹ */
+            color: #334155; /* slate-700 */
+            min-height: 100vh;
+        }
+        .glass-panel {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 0px !important; /* Không bo góc */
+        }
+        .active-tab {
+            background-color: #f0f9ff !important; /* bg-sky-50 */
+            border-left: 4px solid #0091ff !important;
+            color: #0070f3 !important;
+            font-weight: 700;
+            border-radius: 0px !important;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased text-slate-700 min-h-screen flex flex-col pb-8">
+    
+    <!-- Top Navbar - No shadow -->
+    <header class="sticky top-0 z-50 bg-white/95 border-b border-slate-200 py-4 px-6">
+        <div class="max-w-[1600px] mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div>
+                    <h1 class="font-sans font-black text-2xl tracking-wider text-slate-900 flex items-baseline gap-1 select-none">
+                        <span class="italic">CliSuppo</span>
+                    </h1>
+                    <p class="text-xs text-slate-500 font-medium tracking-wide -mt-1 font-sans" data-i18n="subtitle">Hỗ trợ quyết định lâm sàng</p>
+                </div>
+            </div>
+            
+            <!-- Language toggle switch - EN/VI keeps rounded corners, no shadow -->
+            <div class="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-xl p-1 select-none">
+                <button onclick="switchLanguage('vi')" id="btn-lang-vi" class="px-3 py-1 rounded-lg text-xs transition duration-200 bg-brand-500 text-white font-extrabold">VI</button>
+                <button onclick="switchLanguage('en')" id="btn-lang-en" class="px-3 py-1 rounded-lg text-xs transition duration-200 text-slate-500 hover:text-slate-900">EN</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex max-w-[1600px] w-full mx-auto p-4 sm:p-6 gap-6 min-h-0 flex-col md:flex-row">
+        
+        <!-- Left Sidebar Navigation - Sticky/Fixed Position when scrolling -->
+        <aside class="w-full md:w-80 flex-shrink-0 flex flex-col gap-4 sticky top-24 self-start">
+            <div class="glass-panel p-4 flex flex-col gap-3 overflow-hidden rounded-none">
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest px-3 mb-1 border-b border-slate-100 pb-2" data-i18n="experiment_header">Thử nghiệm lâm sàng</h3>
+                
+                <!-- Experiment selector buttons - Square corners, no shadow, no truncate for full text wrapping -->
+                <button onclick="changeDataset('breast')" id="btn-dataset-breast" class="w-full text-left px-4 py-4 transition duration-300 flex items-center gap-4 hover:bg-slate-50 border border-transparent rounded-none">
+                    <div class="w-8 h-8 rounded-none bg-pink-500/10 border border-pink-500/25 flex items-center justify-center text-pink-500 flex-shrink-0">
+                        <i class="fa-solid fa-dna text-sm"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-bold text-slate-900 leading-snug" data-i18n="bc_title">Biểu hiện gene ung thư vú</p>
+                        <p class="text-[10px] text-slate-500 mt-0.5" data-i18n="bc_subtitle">Phân nhóm phân tử</p>
+                    </div>
+                </button>
+                
+                <button onclick="changeDataset('diabetes')" id="btn-dataset-diabetes" class="w-full text-left px-4 py-4 transition duration-300 flex items-center gap-4 hover:bg-slate-50 border border-transparent rounded-none">
+                    <div class="w-8 h-8 rounded-none bg-teal-500/10 border border-teal-500/25 flex items-center justify-center text-teal-600 flex-shrink-0">
+                        <i class="fa-solid fa-droplet text-sm"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-bold text-slate-900 leading-snug" data-i18n="db_title">Biểu hiện lâm sàng bệnh đái tháo đường</p>
+                        <p class="text-[10px] text-slate-500 mt-0.5" data-i18n="db_subtitle">Đánh giá nguy cơ</p>
+                    </div>
+                </button>
+            </div>
+            
+            <!-- Academic/Disclaimer Text - Plain text block (NO rounded borders or panel bg, no shadow) -->
+            <div class="p-3 text-[11px] text-slate-500 leading-relaxed font-medium select-none" id="thesis-desc-text">
+                Dashboard được xây dựng nhằm mục đích thực nghiệm cho khóa luận tốt nghiệp "Mô hình dự đoán trong dữ liệu y tế", kết quả hiển thị không đại diện cho kết luận hoặc chẩn đoán lâm sàng.
+            </div>
+        </aside>
+        
+        <!-- Tab Content Panel -->
+        <main class="flex-1 min-w-0">
+            <!-- SECTION: INTERACTIVE INFERENCE PLAYGROUND -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Input Form Side (5 columns) -->
+                <div class="lg:col-span-5 flex flex-col gap-6">
+                    
+                    <!-- DIABETES INPUT FORM - No shadow, Stacked Header with 3 sample presets -->
+                    <div id="pg-form-diabetes" class="glass-panel p-6 flex flex-col gap-5 hidden rounded-none">
+                        <div class="flex flex-col gap-2 border-b border-slate-100 pb-3">
+                            <h3 class="font-sans font-bold text-lg text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-sliders text-teal-600 flex-shrink-0"></i> <span data-i18n="db_patient_indicators">Chỉ số lâm sàng bệnh nhân</span>
+                            </h3>
+                            <div class="flex gap-2 items-center text-xs mt-1">
+                                <span class="text-slate-500 font-bold" data-i18n="bc_use_sample">Sử dụng mẫu</span>:
+                                <button type="button" onclick="loadSampleDiabetes('low')" class="text-teal-600 hover:text-teal-700 hover:underline transition font-bold">Low</button>
+                                <span class="text-slate-200">|</span>
+                                <button type="button" onclick="loadSampleDiabetes('medium')" class="text-teal-600 hover:text-teal-700 hover:underline transition font-bold">Medium</button>
+                                <span class="text-slate-200">|</span>
+                                <button type="button" onclick="loadSampleDiabetes('high')" class="text-teal-600 hover:text-teal-700 hover:underline transition font-bold">High</button>
+                            </div>
+                        </div>
+                        
+                        <form id="diabetes-form" class="space-y-4" onsubmit="event.preventDefault(); predictPlayground();">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1" data-i18n="db_bmi">Chỉ số BMI</label>
+                                    <input type="number" id="db-bmi" min="10" max="80" step="0.1" value="22" 
+                                           class="w-full bg-white border border-slate-300 rounded-none px-3 py-2 text-slate-900 focus:outline-none focus:border-brand-500 transition text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1" data-i18n="db_age">Nhóm tuổi (BRFSS)</label>
+                                    <select id="db-age" class="w-full bg-white border border-slate-300 rounded-none px-3 py-2 text-slate-900 focus:outline-none focus:border-brand-500 transition text-sm">
+                                        <!-- Populated by JS -->
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-3 gap-4">
+                                <div class="col-span-2">
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1" data-i18n="db_genhlth">Đánh giá sức khỏe chung</label>
+                                    <select id="db-genhlth" class="w-full bg-white border border-slate-300 rounded-none px-3 py-2 text-slate-900 focus:outline-none focus:border-brand-500 transition text-sm">
+                                        <!-- Populated by JS -->
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1" data-i18n="db_sex">Giới tính</label>
+                                    <select id="db-sex" class="w-full bg-white border border-slate-300 rounded-none px-3 py-2 text-slate-900 focus:outline-none focus:border-brand-500 transition text-sm">
+                                        <!-- Populated by JS -->
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1" data-i18n="db_physhlth">Số ngày thể chất yếu</label>
+                                    <input type="number" id="db-physhlth" min="0" max="30" value="0" 
+                                           class="w-full bg-white border border-slate-300 rounded-none px-3 py-2 text-slate-900 focus:outline-none focus:border-brand-500 transition text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1" data-i18n="db_menthlth">Số ngày tinh thần kém</label>
+                                    <input type="number" id="db-menthlth" min="0" max="30" value="0" 
+                                           class="w-full bg-white border border-slate-300 rounded-none px-3 py-2 text-slate-900 focus:outline-none focus:border-brand-500 transition text-sm">
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1" data-i18n="db_income">Mức thu nhập</label>
+                                    <select id="db-income" class="w-full bg-white border border-slate-300 rounded-none px-3 py-2 text-slate-900 focus:outline-none focus:border-brand-500 transition text-sm">
+                                        <!-- Populated by JS -->
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1" data-i18n="db_education">Trình độ học vấn</label>
+                                    <select id="db-education" class="w-full bg-white border border-slate-300 rounded-none px-3 py-2 text-slate-900 focus:outline-none focus:border-brand-500 transition text-sm">
+                                        <!-- Populated by JS -->
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-slate-50 p-4 border border-slate-100 space-y-2 rounded-none">
+                                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-list-check text-brand-500"></i> <span data-i18n="db_history_lifestyle">Tiền sử & Lối sống</span>
+                                </h3>
+                                <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                                    <label class="flex items-center gap-2.5 cursor-pointer text-slate-600 hover:text-slate-900 transition select-none">
+                                        <input type="checkbox" id="db-highbp" class="rounded-none bg-white border-slate-300 text-brand-500 focus:ring-0 focus:ring-offset-0">
+                                        <span data-i18n="db_highbp">Cao huyết áp</span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 cursor-pointer text-slate-600 hover:text-slate-900 transition select-none">
+                                        <input type="checkbox" id="db-highchol" class="rounded-none bg-white border-slate-300 text-brand-500 focus:ring-0 focus:ring-offset-0">
+                                        <span data-i18n="db_highchol">Mỡ máu cao</span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 cursor-pointer text-slate-600 hover:text-slate-900 transition select-none">
+                                        <input type="checkbox" id="db-cholcheck" checked class="rounded-none bg-white border-slate-300 text-brand-500 focus:ring-0 focus:ring-offset-0">
+                                        <span data-i18n="db_cholcheck">Kiểm tra mỡ máu</span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 cursor-pointer text-slate-600 hover:text-slate-900 transition select-none">
+                                        <input type="checkbox" id="db-smoker" class="rounded-none bg-white border-slate-300 text-brand-500 focus:ring-0 focus:ring-offset-0">
+                                        <span data-i18n="db_smoker">Hút thuốc</span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 cursor-pointer text-slate-600 hover:text-slate-900 transition select-none">
+                                        <input type="checkbox" id="db-stroke" class="rounded-none bg-white border-slate-300 text-brand-500 focus:ring-0 focus:ring-offset-0">
+                                        <span data-i18n="db_stroke">Từng đột quỵ</span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 cursor-pointer text-slate-600 hover:text-slate-900 transition select-none">
+                                        <input type="checkbox" id="db-heart" class="rounded-none bg-white border-slate-300 text-brand-500 focus:ring-0 focus:ring-offset-0">
+                                        <span data-i18n="db_heart">Bệnh tim mạch</span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 cursor-pointer text-slate-600 hover:text-slate-900 transition select-none">
+                                        <input type="checkbox" id="db-physact" checked class="rounded-none bg-white border-slate-300 text-brand-500 focus:ring-0 focus:ring-offset-0">
+                                        <span data-i18n="db_physact">Hoạt động thể chất</span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 cursor-pointer text-slate-600 hover:text-slate-900 transition select-none">
+                                        <input type="checkbox" id="db-fruits" checked class="rounded-none bg-white border-slate-300 text-brand-500 focus:ring-0 focus:ring-offset-0">
+                                        <span data-i18n="db_fruits">Ăn trái cây hàng ngày</span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 cursor-pointer text-slate-600 hover:text-slate-900 transition select-none">
+                                        <input type="checkbox" id="db-veggies" checked class="rounded-none bg-white border-slate-300 text-brand-500 focus:ring-0 focus:ring-offset-0">
+                                        <span data-i18n="db_veggies">Ăn rau xanh hàng ngày</span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 cursor-pointer text-slate-600 hover:text-slate-900 transition select-none">
+                                        <input type="checkbox" id="db-alcohol" class="rounded-none bg-white border-slate-300 text-brand-500 focus:ring-0 focus:ring-offset-0">
+                                        <span data-i18n="db_alcohol">Uống nhiều rượu</span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 cursor-pointer text-slate-600 hover:text-slate-900 transition select-none">
+                                        <input type="checkbox" id="db-healthcare" checked class="rounded-none bg-white border-slate-300 text-brand-500 focus:ring-0 focus:ring-offset-0">
+                                        <span data-i18n="db_healthcare">Bảo hiểm y tế</span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 cursor-pointer text-slate-600 hover:text-slate-900 transition select-none">
+                                        <input type="checkbox" id="db-nodoc" class="rounded-none bg-white border-slate-300 text-brand-500 focus:ring-0 focus:ring-offset-0">
+                                        <span data-i18n="db_nodoc">Không đi khám vì tiền</span>
+                                    </label>
+                                    <label class="flex items-center gap-2.5 cursor-pointer text-slate-600 hover:text-slate-900 transition select-none col-span-2">
+                                        <input type="checkbox" id="db-diffwalk" class="rounded-none bg-white border-slate-300 text-brand-500 focus:ring-0 focus:ring-offset-0">
+                                        <span data-i18n="db_diffwalk">Khó khăn khi đi lại</span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="w-full py-3 bg-brand-500 text-white font-extrabold rounded-none text-sm hover:bg-brand-600 active:scale-[0.99] transition duration-200" data-i18n="db_btn_predict">
+                                Thực hiện Suy luận
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <!-- BREAST CANCER INPUT FORM - No shadow, Stacked Header to avoid crowding -->
+                    <div id="pg-form-breast" class="glass-panel p-6 flex flex-col gap-5 hidden rounded-none">
+                        <div class="flex flex-col gap-2 border-b border-slate-100 pb-3">
+                            <h3 class="font-sans font-bold text-lg text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-dna text-pink-500 flex-shrink-0"></i> <span data-i18n="bc_gene_expression">Dữ liệu biểu hiện Gene</span>
+                            </h3>
+                            <div class="flex gap-2 items-center text-xs mt-1">
+                                <span class="text-slate-500 font-bold" data-i18n="bc_use_sample">Sử dụng mẫu</span>:
+                                <button type="button" onclick="loadSampleBreast('luminal_A')" class="text-pink-500 hover:text-pink-600 hover:underline transition font-bold">LumA</button>
+                                <span class="text-slate-200">|</span>
+                                <button type="button" onclick="loadSampleBreast('basal')" class="text-pink-500 hover:text-pink-600 hover:underline transition font-bold">Basal</button>
+                                <span class="text-slate-200">|</span>
+                                <button type="button" onclick="loadSampleBreast('normal')" class="text-pink-500 hover:text-pink-600 hover:underline transition font-bold">Normal</button>
+                            </div>
+                        </div>
+                        
+                        <!-- File Upload Card - Square corners, no shadow -->
+                        <div class="border-2 border-dashed border-slate-300 p-5 text-center hover:border-pink-500 hover:bg-slate-50 transition cursor-pointer relative group rounded-none">
+                            <input type="file" id="bc-csv-file-pg" accept=".csv" onchange="parseBCCSVPlayground(this)" class="absolute inset-0 opacity-0 cursor-pointer">
+                            <i class="fa-solid fa-file-csv text-4xl text-slate-400 group-hover:text-pink-500 transition mb-2"></i>
+                            <p class="text-xs font-bold text-slate-700 group-hover:text-slate-950 transition" data-i18n="bc_upload_csv">Tải lên file CSV biểu hiện gen của bệnh nhân</p>
+                            <p class="text-[10px] text-slate-400 mt-1" data-i18n="bc_upload_desc">Tự động đối chiếu 105 gen tối ưu hóa</p>
+                        </div>
+                        
+                        <form id="breast-form" class="space-y-4" onsubmit="event.preventDefault(); predictPlayground();">
+                            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1" id="bc-input-instructions">Nhập giá trị biểu hiện gen (Z-score):</p>
+                            
+                            <div class="grid grid-cols-3 gap-2.5 max-h-60 overflow-y-auto border border-slate-200 p-3 bg-slate-50 rounded-none" id="bc-genes-grid-pg">
+                                <!-- Populated by JS -->
+                            </div>
+                            
+                            <button type="submit" class="w-full py-3 bg-pink-500 text-white font-extrabold rounded-none text-sm hover:bg-pink-600 active:scale-[0.99] transition duration-200" data-i18n="bc_btn_predict">
+                                Phân tích Subtype
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Output Analysis Side (7 columns) -->
+                <div class="lg:col-span-7 flex flex-col gap-6">
+                    
+                    <!-- Results Banner - Square corners, no shadow -->
+                    <div id="pg-result-banner" class="glass-panel p-6 border-l-4 border-slate-400 transition-all duration-300 flex items-center justify-between rounded-none">
+                        <div class="flex items-center gap-4">
+                            <div id="pg-result-icon" class="w-12 h-12 rounded-none flex items-center justify-center text-2xl bg-slate-100 text-slate-500 border border-slate-200">
+                                <i class="fa-solid fa-calculator"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-[10px] font-bold uppercase tracking-widest text-slate-400" id="pg-result-title" data-i18n="result_title">Kết quả suy luận phân tích</h4>
+                                <p id="pg-result-text" class="text-xl font-bold text-slate-800" data-i18n="result_not_run">Chưa thực hiện tính toán</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[10px] text-slate-400 uppercase tracking-widest font-bold" data-i18n="result_risk_score">Chỉ số nguy cơ/Conf</p>
+                            <p id="pg-risk-score" class="text-3xl font-black font-sans text-slate-800">--%</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Preprocessing audit panel - Square corners, no shadow -->
+                    <div id="pg-audit-container" class="glass-panel p-5 flex flex-col gap-3 rounded-none">
+                        <h4 class="text-xs font-bold text-slate-800 uppercase tracking-widest flex items-center gap-2 border-b border-slate-100 pb-2">
+                            <i class="fa-solid fa-scale-balanced text-brand-500"></i> <span data-i18n="audit_title">Bảng kiểm toán tiền xử lý (Preprocessing Audit)</span>
+                        </h4>
+                        <div class="overflow-y-auto max-h-48 border border-slate-200 bg-white rounded-none">
+                            <table class="w-full text-xs text-left text-slate-600">
+                                <thead class="bg-slate-50 text-slate-500 uppercase text-[9px] tracking-wider sticky top-0 border-b border-slate-100">
+                                    <tr>
+                                        <th class="px-3 py-2" data-i18n="audit_feature">Đặc trưng</th>
+                                        <th class="px-3 py-2 text-right" data-i18n="audit_raw">Giá trị thô</th>
+                                        <th class="px-3 py-2 text-right text-slate-400" data-i18n="audit_mean">Mean</th>
+                                        <th class="px-3 py-2 text-right text-slate-400" data-i18n="audit_std">Std</th>
+                                        <th class="px-3 py-2 text-right font-bold text-brand-500" data-i18n="audit_zscore">Chuẩn hóa (Z-Score)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pg-audit-table-body" class="divide-y divide-slate-100 font-mono text-[11px]">
+                                    <!-- Loaded by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-[10px] text-slate-400 leading-relaxed italic" data-i18n="audit_note">
+                            * Preprocessing audit displays real-time standardization inside the research pipeline: Z-Score = (Raw - Mean) / Std. Standardized variables prevent model unit bias.
+                        </p>
+                    </div>
+                    
+                    <!-- Local SHAP Contributions - Square corners, no shadow -->
+                    <div class="glass-panel p-5 flex flex-col gap-3 rounded-none">
+                        <h4 class="text-xs font-bold text-slate-800 uppercase tracking-widest flex items-center gap-2 border-b border-slate-100 pb-2">
+                            <i class="fa-solid fa-chart-column text-teal-600"></i> <span data-i18n="shap_title">Giải thích đóng góp cục bộ (Local Feature Attribution)</span>
+                        </h4>
+                        <div class="relative h-64 flex items-center justify-center bg-slate-50 p-2 border border-slate-200 rounded-none">
+                            <canvas id="chart-pg-shap"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- INLINED MODEL & COMP DATA -->
+    <script>
+        
+        const SAMPLES = {
+  "bc_luminal_A": {
+    "1552619_a_at": 5.28001186744942,
+    "1555778_a_at": 12.2128522813445,
+    "1556499_s_at": 13.6358295715195,
+    "1558496_at": 2.9185538337271,
+    "200665_s_at": 13.1429127306494,
+    "200795_at": 11.39945243491,
+    "200934_at": 10.3372967747516,
+    "200986_at": 10.5421778044564,
+    "201137_s_at": 11.8488542118072,
+    "201438_at": 12.4890593721195,
+    "201721_s_at": 10.8593601643522,
+    "201744_s_at": 12.824605224787,
+    "201852_x_at": 13.5743022826294,
+    "201893_x_at": 13.0040659485132,
+    "202283_at": 11.4998476589377,
+    "202310_s_at": 13.6376563896359,
+    "202311_s_at": 10.9845864332156,
+    "202403_s_at": 13.9397727080825,
+    "202404_s_at": 13.9227393412908,
+    "202450_s_at": 11.1835994484196,
+    "202870_s_at": 7.29111561486752,
+    "202878_s_at": 8.63552259924118,
+    "204122_at": 9.52940309843498,
+    "204825_at": 7.66966267635823,
+    "205225_at": 11.9442766327941,
+    "206364_at": 6.23138652175474,
+    "206792_x_at": 11.7093430424951,
+    "207365_x_at": 10.6048237236287,
+    "207828_s_at": 7.70054978835962,
+    "208082_x_at": 9.4882300751017,
+    "208246_x_at": 10.9153168922067,
+    "209335_at": 11.0466722677768,
+    "209408_at": 7.12040967636154,
+    "209464_at": 5.47297495117685,
+    "209596_at": 12.0273423994849,
+    "209642_at": 5.96487647663905,
+    "210052_s_at": 6.62365366658029,
+    "210809_s_at": 13.213517135847,
+    "211161_s_at": 13.2534087554386,
+    "211519_s_at": 5.11550703509334,
+    "211813_x_at": 12.6501576885274,
+    "211896_s_at": 12.5970166547817,
+    "211990_at": 12.9892746360385,
+    "212353_at": 10.621622368054,
+    "212667_at": 11.5286703361039,
+    "213226_at": 6.30144227460976,
+    "213241_at": 8.98633246059609,
+    "213975_s_at": 10.2642350283642,
+    "214707_x_at": 9.16062585884086,
+    "215076_s_at": 13.9197182858333,
+    "215221_at": 8.22115500950906,
+    "215269_at": 7.45283648689667,
+    "215373_x_at": 9.81341032598873,
+    "215600_x_at": 10.4619995733953,
+    "216187_x_at": 11.0814797392062,
+    "216834_at": 11.4232151973295,
+    "216836_s_at": 8.35590228546961,
+    "217679_x_at": 10.7258755034594,
+    "217757_at": 10.9840068796168,
+    "218211_s_at": 12.2130591812,
+    "218542_at": 5.56016297916478,
+    "219918_s_at": 6.42507907265146,
+    "220796_x_at": 11.2188820931506,
+    "222358_x_at": 8.27113571611245,
+    "222371_at": 8.18396929796535,
+    "222608_s_at": 6.24374869523334,
+    "223044_at": 12.0141766504899,
+    "223121_s_at": 11.3386344762786,
+    "223122_s_at": 12.9548179541616,
+    "223229_at": 7.07658077651642,
+    "223343_at": 11.1099993973058,
+    "223502_s_at": 8.8806899581346,
+    "224447_s_at": 9.11986313083363,
+    "224667_x_at": 10.6663129642103,
+    "225191_at": 7.95120343972389,
+    "225353_s_at": 9.57968679607258,
+    "225687_at": 6.63328695061015,
+    "225834_at": 6.3451362726162,
+    "228241_at": 12.1229883165421,
+    "229150_at": 11.2761981300412,
+    "229218_at": 11.4364914053152,
+    "230332_at": 9.49547139679952,
+    "231005_at": 7.42485028034918,
+    "231825_x_at": 10.8135052644256,
+    "232814_x_at": 8.30617586874646,
+    "233388_at": 8.98414527247897,
+    "233868_x_at": 7.56347447923561,
+    "234762_x_at": 10.3052420933738,
+    "235335_at": 4.19561687687415,
+    "235847_at": 9.02932953724371,
+    "236641_at": 3.59753290131407,
+    "237475_x_at": 10.6418903103791,
+    "238883_at": 9.18522401395913,
+    "239243_at": 9.16200600584644,
+    "239748_x_at": 10.5029731092085,
+    "240205_x_at": 7.55310062485229,
+    "241777_x_at": 5.89251020660754,
+    "241993_x_at": 8.97424278987891,
+    "242369_x_at": 8.74873098145348,
+    "244826_at": 7.29744993414644
+  },
+  "bc_basal": {
+    "1552619_a_at": 9.29784317336911,
+    "1555778_a_at": 10.1499909467525,
+    "1556499_s_at": 12.7574930359537,
+    "1558496_at": 2.98581800588054,
+    "200665_s_at": 11.1290824778968,
+    "200795_at": 9.25372900754057,
+    "200934_at": 11.4187347932239,
+    "200986_at": 8.95226282985612,
+    "201137_s_at": 10.7124486344683,
+    "201438_at": 9.91522537377426,
+    "201721_s_at": 10.3033859098445,
+    "201744_s_at": 10.3932785566533,
+    "201852_x_at": 11.7966151358936,
+    "201893_x_at": 10.0946601386537,
+    "202283_at": 9.61694450609888,
+    "202310_s_at": 11.4256588721119,
+    "202311_s_at": 7.59189319433712,
+    "202403_s_at": 12.5773768140655,
+    "202404_s_at": 12.1652469617115,
+    "202450_s_at": 9.14306885084039,
+    "202870_s_at": 10.0700025665862,
+    "202878_s_at": 8.4407620662349,
+    "204122_at": 9.26150515769407,
+    "204825_at": 10.2325290770905,
+    "205225_at": 6.17041878768507,
+    "206364_at": 9.28393553283736,
+    "206792_x_at": 10.7453614150577,
+    "207365_x_at": 9.6460564829105,
+    "207828_s_at": 10.897375386392,
+    "208082_x_at": 8.66665412790761,
+    "208246_x_at": 9.79767539191542,
+    "209335_at": 7.07427982695612,
+    "209408_at": 9.36991520529905,
+    "209464_at": 7.0590920803265,
+    "209596_at": 9.49896621691127,
+    "209642_at": 8.83990750184778,
+    "210052_s_at": 9.98950672296577,
+    "210809_s_at": 11.4915887195103,
+    "211161_s_at": 10.8413372384765,
+    "211519_s_at": 8.20897283351443,
+    "211813_x_at": 9.93038188503011,
+    "211896_s_at": 9.02694572455029,
+    "211990_at": 12.6123498693421,
+    "212353_at": 8.49018754721531,
+    "212667_at": 9.04934820357478,
+    "213226_at": 9.36258251377396,
+    "213241_at": 7.84629084185028,
+    "213975_s_at": 10.8270232466767,
+    "214707_x_at": 7.87832309242987,
+    "215076_s_at": 12.3709895607489,
+    "215221_at": 6.14272678930684,
+    "215269_at": 7.28950007602215,
+    "215373_x_at": 9.03644643472042,
+    "215600_x_at": 9.62059676516865,
+    "216187_x_at": 9.94145111295866,
+    "216834_at": 8.15573696817654,
+    "216836_s_at": 8.72348331937637,
+    "217679_x_at": 9.36878695240678,
+    "217757_at": 11.3629729500859,
+    "218211_s_at": 5.52350125698845,
+    "218542_at": 8.11243440790741,
+    "219918_s_at": 10.3958063923925,
+    "220796_x_at": 10.4426989546776,
+    "222358_x_at": 7.29272010781432,
+    "222371_at": 7.35233879362765,
+    "222608_s_at": 9.59545173483363,
+    "223044_at": 9.52927764050286,
+    "223121_s_at": 8.35311249665983,
+    "223122_s_at": 10.1000997329985,
+    "223229_at": 10.6623282677461,
+    "223343_at": 8.47896699843295,
+    "223502_s_at": 9.51258571877059,
+    "224447_s_at": 9.00957265590781,
+    "224667_x_at": 9.84701293250809,
+    "225191_at": 7.4147978215324,
+    "225353_s_at": 10.2116175604161,
+    "225687_at": 9.79885623810948,
+    "225834_at": 9.23246957952251,
+    "228241_at": 3.56193383031828,
+    "229150_at": 4.82030327543701,
+    "229218_at": 7.5923739064366,
+    "230332_at": 8.98975857287371,
+    "231005_at": 8.00117321781146,
+    "231825_x_at": 10.0979981343863,
+    "232814_x_at": 7.53723162072733,
+    "233388_at": 3.94661460809404,
+    "233868_x_at": 6.3057177480094,
+    "234762_x_at": 9.37774822648379,
+    "235335_at": 3.61286711012116,
+    "235847_at": 7.70665624748769,
+    "236641_at": 7.75183137419189,
+    "237475_x_at": 9.67151699905451,
+    "238883_at": 7.46030762074304,
+    "239243_at": 8.28838929653743,
+    "239748_x_at": 9.86550434961961,
+    "240205_x_at": 7.1730782145391,
+    "241777_x_at": 4.66485895351822,
+    "241993_x_at": 7.21026569793789,
+    "242369_x_at": 7.49427100606218,
+    "244826_at": 8.38408196158897
+  },
+  "bc_normal": {
+    "1552619_a_at": 3.75435817871954,
+    "1555778_a_at": 8.69854293077753,
+    "1556499_s_at": 13.0305139694211,
+    "1558496_at": 4.86861874870583,
+    "200665_s_at": 13.2735537177148,
+    "200795_at": 12.2306242453936,
+    "200934_at": 9.95080018119832,
+    "200986_at": 11.1099722019644,
+    "201137_s_at": 10.0918692735957,
+    "201438_at": 12.0040893733549,
+    "201721_s_at": 9.06793989256325,
+    "201744_s_at": 11.98515214239,
+    "201852_x_at": 12.4546293267349,
+    "201893_x_at": 13.1111457799618,
+    "202283_at": 12.3277275843043,
+    "202310_s_at": 11.9816448096918,
+    "202311_s_at": 7.05674317255896,
+    "202403_s_at": 12.7768351500616,
+    "202404_s_at": 11.6850471691137,
+    "202450_s_at": 10.4266586678589,
+    "202870_s_at": 4.03417899595143,
+    "202878_s_at": 10.0966216148698,
+    "204122_at": 7.74837458231866,
+    "204825_at": 4.6709566423335,
+    "205225_at": 7.88401094537526,
+    "206364_at": 5.02639577697729,
+    "206792_x_at": 11.5408596683068,
+    "207365_x_at": 10.293239303698,
+    "207828_s_at": 5.59702411913944,
+    "208082_x_at": 9.70561593965452,
+    "208246_x_at": 11.0842664831305,
+    "209335_at": 11.6847638606743,
+    "209408_at": 4.4353783154585,
+    "209464_at": 4.12352521560552,
+    "209596_at": 8.74583103130434,
+    "209642_at": 3.79320574123019,
+    "210052_s_at": 4.99214609263619,
+    "210809_s_at": 11.110350609692,
+    "211161_s_at": 12.2645573229418,
+    "211519_s_at": 4.38661704341315,
+    "211813_x_at": 12.639430331475,
+    "211896_s_at": 12.4343627758724,
+    "211990_at": 10.8811386611182,
+    "212353_at": 6.26760084317095,
+    "212667_at": 12.1612708640821,
+    "213226_at": 4.81494702131965,
+    "213241_at": 6.98351732781725,
+    "213975_s_at": 8.58716835562187,
+    "214707_x_at": 8.85079959495886,
+    "215076_s_at": 13.1253139176812,
+    "215221_at": 7.20973218607546,
+    "215269_at": 6.06222411637758,
+    "215373_x_at": 9.79280713612515,
+    "215600_x_at": 10.2789180408813,
+    "216187_x_at": 11.10627436901,
+    "216834_at": 4.66725550090933,
+    "216836_s_at": 8.45447348048266,
+    "217679_x_at": 10.6210402602581,
+    "217757_at": 12.3526453177655,
+    "218211_s_at": 9.19585566985586,
+    "218542_at": 3.06140851822452,
+    "219918_s_at": 4.14886650229551,
+    "220796_x_at": 11.4187117458152,
+    "222358_x_at": 8.36362576026838,
+    "222371_at": 7.64206684857409,
+    "222608_s_at": 3.63219305172079,
+    "223044_at": 10.5227861989257,
+    "223121_s_at": 10.2706527823302,
+    "223122_s_at": 11.6635348927259,
+    "223229_at": 4.37848214333906,
+    "223343_at": 7.98075279806235,
+    "223502_s_at": 5.9403875622202,
+    "224447_s_at": 8.60202916154579,
+    "224667_x_at": 10.6765977211872,
+    "225191_at": 9.34822709106903,
+    "225353_s_at": 8.85861583417828,
+    "225687_at": 3.84281823812421,
+    "225834_at": 5.76111144367287,
+    "228241_at": 6.81483798961013,
+    "229150_at": 7.19099156569773,
+    "229218_at": 9.75784216450581,
+    "230332_at": 8.01438312929441,
+    "231005_at": 7.43354870406935,
+    "231825_x_at": 10.614706185939,
+    "232814_x_at": 8.55834318113936,
+    "233388_at": 5.75182828197688,
+    "233868_x_at": 8.34935652529932,
+    "234762_x_at": 10.41984698182,
+    "235335_at": 6.84328440325338,
+    "235847_at": 7.79199479708359,
+    "236641_at": 3.37951805530938,
+    "237475_x_at": 10.9079814390189,
+    "238883_at": 8.6283285354861,
+    "239243_at": 7.24493328698955,
+    "239748_x_at": 10.5806285462692,
+    "240205_x_at": 7.2689819144827,
+    "241777_x_at": 5.4411961487449,
+    "241993_x_at": 8.65118777554745,
+    "242369_x_at": 8.40440414818445,
+    "244826_at": 7.23392863521369
+  },
+  "db_low": {
+    "HighBP": 0,
+    "HighChol": 0,
+    "CholCheck": 1,
+    "BMI": 21,
+    "Smoker": 0,
+    "Stroke": 0,
+    "HeartDiseaseorAttack": 0,
+    "PhysActivity": 1,
+    "Fruits": 1,
+    "Veggies": 1,
+    "HvyAlcoholConsump": 0,
+    "AnyHealthcare": 1,
+    "NoDocbcCost": 0,
+    "GenHlth": 1,
+    "MentHlth": 0,
+    "PhysHlth": 0,
+    "DiffWalk": 0,
+    "Sex": 0,
+    "Age": 3,
+    "Education": 6,
+    "Income": 8
+  },
+  "db_medium": {
+    "HighBP": 0,
+    "HighChol": 1,
+    "CholCheck": 1,
+    "BMI": 26.5,
+    "Smoker": 0,
+    "Stroke": 0,
+    "HeartDiseaseorAttack": 0,
+    "PhysActivity": 1,
+    "Fruits": 0,
+    "Veggies": 1,
+    "HvyAlcoholConsump": 0,
+    "AnyHealthcare": 1,
+    "NoDocbcCost": 0,
+    "GenHlth": 3,
+    "MentHlth": 2,
+    "PhysHlth": 2,
+    "DiffWalk": 0,
+    "Sex": 1,
+    "Age": 7,
+    "Education": 5,
+    "Income": 6
+  },
+  "db_high": {
+    "HighBP": 1,
+    "HighChol": 1,
+    "CholCheck": 1,
+    "BMI": 31.5,
+    "Smoker": 1,
+    "Stroke": 0,
+    "HeartDiseaseorAttack": 1,
+    "PhysActivity": 0,
+    "Fruits": 0,
+    "Veggies": 1,
+    "HvyAlcoholConsump": 0,
+    "AnyHealthcare": 1,
+    "NoDocbcCost": 0,
+    "GenHlth": 4,
+    "MentHlth": 10,
+    "PhysHlth": 15,
+    "DiffWalk": 1,
+    "Sex": 1,
+    "Age": 10,
+    "Education": 4,
+    "Income": 5
+  }
+};
+        const BC_MODEL = {
+  "classes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "features": [
+    "1552619_a_at",
+    "1555778_a_at",
+    "1556499_s_at",
+    "1558496_at",
+    "200665_s_at",
+    "200795_at",
+    "200934_at",
+    "200986_at",
+    "201137_s_at",
+    "201438_at",
+    "201721_s_at",
+    "201744_s_at",
+    "201852_x_at",
+    "201893_x_at",
+    "202283_at",
+    "202310_s_at",
+    "202311_s_at",
+    "202403_s_at",
+    "202404_s_at",
+    "202450_s_at",
+    "202870_s_at",
+    "202878_s_at",
+    "204122_at",
+    "204825_at",
+    "205225_at",
+    "206364_at",
+    "206792_x_at",
+    "207365_x_at",
+    "207828_s_at",
+    "208082_x_at",
+    "208246_x_at",
+    "209335_at",
+    "209408_at",
+    "209464_at",
+    "209596_at",
+    "209642_at",
+    "210052_s_at",
+    "210809_s_at",
+    "211161_s_at",
+    "211519_s_at",
+    "211813_x_at",
+    "211896_s_at",
+    "211990_at",
+    "212353_at",
+    "212667_at",
+    "213226_at",
+    "213241_at",
+    "213975_s_at",
+    "214707_x_at",
+    "215076_s_at",
+    "215221_at",
+    "215269_at",
+    "215373_x_at",
+    "215600_x_at",
+    "216187_x_at",
+    "216834_at",
+    "216836_s_at",
+    "217679_x_at",
+    "217757_at",
+    "218211_s_at",
+    "218542_at",
+    "219918_s_at",
+    "220796_x_at",
+    "222358_x_at",
+    "222371_at",
+    "222608_s_at",
+    "223044_at",
+    "223121_s_at",
+    "223122_s_at",
+    "223229_at",
+    "223343_at",
+    "223502_s_at",
+    "224447_s_at",
+    "224667_x_at",
+    "225191_at",
+    "225353_s_at",
+    "225687_at",
+    "225834_at",
+    "228241_at",
+    "229150_at",
+    "229218_at",
+    "230332_at",
+    "231005_at",
+    "231825_x_at",
+    "232814_x_at",
+    "233388_at",
+    "233868_x_at",
+    "234762_x_at",
+    "235335_at",
+    "235847_at",
+    "236641_at",
+    "237475_x_at",
+    "238883_at",
+    "239243_at",
+    "239748_x_at",
+    "240205_x_at",
+    "241777_x_at",
+    "241993_x_at",
+    "242369_x_at",
+    "244826_at"
+  ],
+  "coef": [
+    [
+      0.3610909366713755,
+      0.051039073098330764,
+      0.032437347664924135,
+      -0.030293265348981236,
+      -0.010244692383655704,
+      -0.017651536411659747,
+      -0.03005760228959871,
+      0.0060542608088146104,
+      -0.07351932470407843,
+      -0.0460353368271646,
+      0.016274849010834203,
+      -0.006860996432919083,
+      0.07272695631818497,
+      0.024072299979329307,
+      -0.05000963674748039,
+      -0.0038641455717740502,
+      0.018158946431463107,
+      0.07745015544286214,
+      0.039230412850685244,
+      0.03562553652167284,
+      0.10010654277590884,
+      0.057751883510248146,
+      0.04962740586372869,
+      0.11717016012592905,
+      -0.5316052142228492,
+      -0.020577900784776868,
+      -0.07474018136385294,
+      0.031125072190564082,
+      -0.01377411211460557,
+      -0.14378729389861444,
+      -0.19305562251529362,
+      -0.02986210775224396,
+      0.16185200717896983,
+      -0.0006140086442705795,
+      0.03299642736464938,
+      -0.03613929449133906,
+      0.057897699575920454,
+      0.0020627195476839583,
+      0.03384990225208628,
+      0.18861667432643442,
+      0.05280407293632452,
+      0.011347863911331678,
+      -0.04022882521760958,
+      0.06171984816014752,
+      -0.07476103998221816,
+      -0.03378998423326588,
+      -0.017552128664642907,
+      0.005877652309709733,
+      -0.1259531773461148,
+      0.059466622123910955,
+      0.390657608536459,
+      0.08270083246476168,
+      -0.1508932300776043,
+      -0.019747243974663466,
+      -0.05872879041838954,
+      0.022501177014747274,
+      0.7964379905840069,
+      -0.17215234594756515,
+      -0.053536303435075254,
+      0.10439818538920356,
+      0.06448734527100798,
+      0.05304679056892483,
+      -0.04211837659078267,
+      -0.06979226336389037,
+      0.09715311819901702,
+      0.25188265831620493,
+      0.03723978218301853,
+      -0.1946628237791534,
+      -0.11851308601267425,
+      0.05887180313036693,
+      -0.01746574905555557,
+      -0.0055499259691357775,
+      0.7718602394759164,
+      -0.14597857979909568,
+      -0.020691262481411316,
+      -0.02036880481262937,
+      0.19816710525476125,
+      -0.0527780315121107,
+      -0.4511687382716127,
+      0.12299537794809756,
+      0.02947737744333282,
+      0.07681028539757076,
+      0.12210920966360067,
+      0.03821539399859109,
+      -0.11917699891463708,
+      -0.2436833590394099,
+      -0.13852712163231418,
+      -0.0074409843407585614,
+      -0.10781058424968809,
+      0.25765869997251417,
+      -0.145035884700344,
+      0.014104273592686052,
+      -0.10298928684465282,
+      0.0664370466662825,
+      -0.023899010848607714,
+      -0.028522297214252063,
+      -0.02520181469559292,
+      0.19608096981861645,
+      -0.012434461843628099,
+      0.026486120608045897
+    ],
+    [
+      0.04387685899725288,
+      0.0010855686634464018,
+      0.006706540362670855,
+      -0.05943400009170555,
+      0.015482786614854466,
+      -0.005151065169245157,
+      0.32564132356754266,
+      0.024657144563977964,
+      0.07055211788598963,
+      0.04005187113830365,
+      0.03264938197135146,
+      0.032121527430963456,
+      -0.012588625771517556,
+      0.01886777475318103,
+      0.03380217591058111,
+      -0.018869079743964116,
+      -0.08019890806442974,
+      -0.005265058347667234,
+      0.0042411137144002355,
+      0.008185705828136797,
+      0.09193070120154119,
+      -0.008327906207084408,
+      0.03519200489499064,
+      0.01958921764545375,
+      -0.24990315824646905,
+      0.21042366986159333,
+      -0.01744933504743528,
+      0.005701424407978258,
+      0.16108338439877976,
+      0.05833970669701527,
+      0.04697678339498617,
+      -0.013904577296007739,
+      0.07413868444431722,
+      0.10133862898127066,
+      -0.0069282331496068675,
+      0.12409045017550287,
+      0.050870018438420775,
+      0.03286029769158615,
+      0.023202958010248294,
+      0.0488708802620658,
+      -0.004356655159628101,
+      0.007605740909698394,
+      0.051080100114876965,
+      -0.03369100848355495,
+      0.03465953519449437,
+      0.23683228497623332,
+      0.011367675611735704,
+      0.08224794759698466,
+      -0.03281775933012043,
+      0.008241420358072777,
+      -0.23476787010518269,
+      0.14516765295951484,
+      -0.021343208248706978,
+      -0.09536468249947279,
+      -0.05454485470190941,
+      0.018817740479912585,
+      -0.5405213744853726,
+      0.0049417001177118535,
+      0.09060620993529094,
+      -0.34723401553296523,
+      0.09220925413848254,
+      0.11976150378314103,
+      -0.017209118316325784,
+      -0.006426171534793111,
+      0.021450187272063177,
+      0.055074656151867844,
+      -0.08128467826917964,
+      -0.0034436381475619606,
+      0.0034335322023665,
+      0.08086739513898866,
+      0.025837421278803615,
+      0.16410726344297466,
+      -0.5413198953443676,
+      0.01140019819571677,
+      -0.15348822820042501,
+      0.056895872854397386,
+      0.0001918244981470921,
+      0.24305008380969495,
+      -0.210097567374461,
+      -0.29201551973844214,
+      0.026081996072914965,
+      0.13306061777489106,
+      0.20669149635147704,
+      -0.019574726447377285,
+      0.04483142489474664,
+      -0.26034531488060897,
+      -0.060560989882329615,
+      -0.010528734006367425,
+      -0.10394068652973132,
+      -0.04643588936209353,
+      0.18395148723055896,
+      -0.03371294042140023,
+      -0.01890798124797996,
+      0.1734358144953508,
+      0.002882098155720302,
+      0.037649460570507644,
+      -0.1458162511397155,
+      -0.13308519580553135,
+      -0.04278004866185257,
+      0.3091063296878881
+    ],
+    [
+      0.025024804519547403,
+      -0.06757304055875389,
+      -0.06309056997663764,
+      0.0036932811890524136,
+      -0.06395203250182956,
+      -0.06844850868716859,
+      0.03796472355187939,
+      -0.05723545679121659,
+      -0.06957172505178287,
+      -0.07518646178242333,
+      -0.07407774273638366,
+      -0.07831870399235753,
+      -0.0794172204866528,
+      -0.06437775365546794,
+      -0.06371248039478548,
+      -0.06039330419789641,
+      -0.052315133617332935,
+      -0.06677589049266573,
+      -0.06800742242144689,
+      -0.06061137556889428,
+      0.031081696762492173,
+      -0.07167081153017149,
+      -0.06743827184717945,
+      0.025661682957685995,
+      -0.02825269250906837,
+      0.02157653927622754,
+      -0.056554417152717404,
+      -0.06520299561246486,
+      0.020172662145687314,
+      -0.06073887525723448,
+      -0.0570461666505212,
+      -0.05409070098278499,
+      0.03239165265783097,
+      0.038104566622910126,
+      -0.0732914818274269,
+      0.02915850303820727,
+      0.02990791629886761,
+      -0.0757512612688818,
+      -0.07956770680544809,
+      0.04551898256310749,
+      -0.059788594450879744,
+      -0.0645842857086373,
+      -0.07152567729378757,
+      -0.0668732095600433,
+      -0.06006342058012113,
+      0.023627832122812192,
+      -0.06329790776419318,
+      -0.07243178597290166,
+      -0.05812005240167949,
+      -0.08182090233543891,
+      -0.067808337448784,
+      -0.06311501765466003,
+      -0.05554678380553468,
+      -0.057489670803512416,
+      -0.05663009041621989,
+      -0.07002724677190834,
+      -0.02870697260904683,
+      -0.05695732602271426,
+      -0.06324954845166923,
+      -0.02195912974793621,
+      0.027729499152178937,
+      0.021301585995425074,
+      -0.05850894269766764,
+      -0.06441372455694748,
+      -0.06640347385567238,
+      0.02567695311666659,
+      -0.06109110411064316,
+      -0.05316768514154397,
+      -0.06250826556871596,
+      0.01885482757451139,
+      -0.060267217573517384,
+      -0.06486722262475578,
+      -0.01867043083954391,
+      -0.05804525582995469,
+      -0.04181071398018427,
+      -0.06912553521305696,
+      0.02148234448889281,
+      0.027518183461596273,
+      -0.028014575845969177,
+      -0.03310166637846712,
+      -0.05803542665222388,
+      -0.07911094069346135,
+      -0.060504051798415684,
+      -0.05912568400555397,
+      -0.06340724523703989,
+      -0.025678312253244955,
+      -0.04451020822615728,
+      -0.06136103743732208,
+      0.0012866765885541666,
+      -0.07425171442963444,
+      0.03301938442660562,
+      -0.05863127471814317,
+      -0.059167947384144805,
+      -0.07199062811679156,
+      -0.062032278542184544,
+      -0.0643641460719984,
+      -0.05655367022910709,
+      -0.06274309264307451,
+      -0.06502702304851325,
+      -0.06458706143261178
+    ],
+    [
+      -0.19609399403777994,
+      0.07601458617975021,
+      0.008918604502522588,
+      -0.23951770593851332,
+      0.03654103351779692,
+      0.10969671878003559,
+      0.06995795909605043,
+      -0.03828539022410028,
+      0.10901501540910377,
+      0.04098296470856551,
+      0.043885945210686755,
+      0.008212284991016382,
+      0.06682353478942574,
+      0.05484992256016669,
+      0.011910711290300972,
+      0.12014749508881478,
+      0.15874059220604467,
+      0.05483828918872138,
+      0.10102177952931886,
+      0.1179611628931677,
+      -0.03470474555281669,
+      0.036486751079021114,
+      0.07578804349465335,
+      -0.17077176274250305,
+      0.20248102230282436,
+      -0.06999059107870559,
+      -0.005331447431808777,
+      0.09487359954657891,
+      -0.03332572235832812,
+      -0.08563173339015355,
+      0.012857343235198382,
+      0.08132122227596335,
+      -0.12312978397129719,
+      -0.12799260139244625,
+      0.11422768957800068,
+      -0.23619536839672875,
+      -0.18520511661126746,
+      0.056546042225767125,
+      0.02922926718699291,
+      -0.1947084211059632,
+      0.06171925253723623,
+      0.08558728640060534,
+      0.09101262542814222,
+      0.08424052194942551,
+      0.02021341864819575,
+      -0.14669781842340185,
+      0.06360073228069318,
+      -0.05230680818038916,
+      0.06794497093117786,
+      0.05891982303938172,
+      0.12223958159084755,
+      -0.07914179091504116,
+      0.08948673552329461,
+      0.0027137884200619184,
+      0.03591381452973788,
+      0.12951112504248122,
+      -0.5536453776966472,
+      0.07758377702448147,
+      0.040844732462120135,
+      0.21109435254451137,
+      -0.07724789072987628,
+      -0.07336363094469404,
+      0.04820528387272928,
+      0.16219971460159718,
+      0.15255266869588033,
+      -0.23988999755895865,
+      0.22509728682727878,
+      0.174801045136372,
+      0.13129734699318016,
+      -0.10055451041803304,
+      0.4050535183994272,
+      -0.07439943822926912,
+      -0.5764406310841756,
+      0.01948959944367568,
+      0.3220874725289713,
+      -0.05854069933584691,
+      -0.2086385967400816,
+      -0.3154813115447761,
+      0.1944011173244162,
+      0.25621863073817935,
+      0.08227801891381559,
+      0.08909448278574225,
+      -0.22294171277910207,
+      0.0021415341138776994,
+      -0.07540696301607908,
+      0.2773732790188311,
+      0.11565220641418816,
+      -0.022573734494334516,
+      -0.0970193422233873,
+      0.1824719635192768,
+      -0.131249421364734,
+      -0.0010601975900941737,
+      0.3421991290981802,
+      0.1953738085246004,
+      -0.03760461757012159,
+      0.2171978838193083,
+      0.20167378301180894,
+      0.08035207175459479,
+      -0.026539835198613932,
+      -0.058369574574585754
+    ],
+    [
+      -0.16284816581443004,
+      0.09329850034819424,
+      0.03058631785496342,
+      -0.027867847372907057,
+      0.038549266489968266,
+      -0.06227714427082149,
+      -0.3980497704080261,
+      0.005574111047226426,
+      -0.003307506929651166,
+      0.07925186026773592,
+      0.03722862050812265,
+      0.05380840319646275,
+      0.012049641218261195,
+      -0.05747936138605102,
+      0.04200163167899498,
+      0.03955962221437894,
+      0.12717806555936864,
+      -0.01320920326221559,
+      0.0030906644680468638,
+      -0.05628686362156735,
+      -0.0794865389125446,
+      -0.04211447876515412,
+      -0.026425066616699182,
+      0.14335421973711174,
+      0.6399394052184841,
+      -0.08209428053015794,
+      0.09398938352206587,
+      -0.08031493871859247,
+      0.00400376848249263,
+      0.20860818514539592,
+      0.13379268312586415,
+      -0.05343261102292747,
+      -0.03793169773421548,
+      0.07730982453351921,
+      0.0207131579724462,
+      0.1950620111741311,
+      0.15929103307325165,
+      0.06319237243144474,
+      0.02943558745320409,
+      -0.04999342051664717,
+      -0.06697867500204938,
+      -0.060617137402132794,
+      0.010290311476059293,
+      0.14293394844642265,
+      0.05584979197021774,
+      0.021072884447658334,
+      0.07596573957818681,
+      0.12347698486728702,
+      0.1130808643830366,
+      -0.004379537176184625,
+      -0.15641604076704876,
+      -0.015913861174971383,
+      0.08321091157027749,
+      0.1192125759082282,
+      0.0830059885580648,
+      0.056792978874766406,
+      0.40646853962976903,
+      0.09361382267667327,
+      -0.07676898138885833,
+      0.09993511866644146,
+      0.00022083638530872782,
+      -0.006356089676137558,
+      -0.021409953928866486,
+      -0.04273883251727796,
+      -0.16830764572956008,
+      0.010977974891557524,
+      -0.09856763775940171,
+      0.13840128993288742,
+      0.09741635461384139,
+      0.11983609882046646,
+      -0.2633849285127982,
+      0.06589621303019069,
+      0.4681364082432938,
+      0.10924875610531869,
+      -0.169052182794298,
+      0.11356213678748113,
+      0.0982384064083626,
+      0.10071201976961365,
+      0.5602923962394535,
+      0.0069277811890679514,
+      -0.011728988937532131,
+      -0.1541990740476397,
+      -0.0577398659118068,
+      -0.001714876298876216,
+      0.1073652907254721,
+      0.31239964208492693,
+      0.009824583590192969,
+      0.026844253245445135,
+      -0.08402171546816342,
+      -0.24007888239108863,
+      0.1123788596774092,
+      -0.0012613723190029677,
+      -0.11775518817984532,
+      -0.2953172169744837,
+      0.06402719689041488,
+      -0.1946512814262991,
+      0.024421664626315967,
+      -0.07988198917209446,
+      0.117215084387754,
+      -0.15837587064893097
+    ],
+    [
+      -0.07105044033596317,
+      -0.153864687730965,
+      -0.015558240408442019,
+      0.35341953756305,
+      -0.01637636173713411,
+      0.0438315357588574,
+      -0.005456633517846558,
+      0.05923533059529609,
+      -0.03316857660958228,
+      -0.03906489750501774,
+      -0.05596105396461171,
+      -0.008962515193166194,
+      -0.059594286067701285,
+      0.024067117748841144,
+      0.026007598262388125,
+      -0.07658058778955752,
+      -0.17156356251511118,
+      -0.04703829252903433,
+      -0.07957654814100286,
+      -0.04487416605251572,
+      -0.10892765627457915,
+      0.027874561913140458,
+      -0.06674411578949396,
+      -0.13500351772367336,
+      -0.03265936254292445,
+      -0.059337436744178816,
+      0.06008599747374702,
+      0.013817838185935696,
+      -0.13815998055402326,
+      0.02321001070358986,
+      0.05647497940976446,
+      0.06996877477799952,
+      -0.10732086257560311,
+      -0.08814641010098039,
+      -0.08771755993806242,
+      -0.0759763014997716,
+      -0.11276155077519129,
+      -0.07891017062759915,
+      -0.03615000809708337,
+      -0.03830469552899571,
+      0.016600599138996253,
+      0.020660531889133804,
+      -0.04062853450768158,
+      -0.18833010051239568,
+      0.02410171474943126,
+      -0.10104519889003395,
+      -0.07008411104177888,
+      -0.08686399062069106,
+      0.03586515376369873,
+      -0.04042742600974177,
+      -0.05390494180629124,
+      -0.06969781567960283,
+      0.055085575038271634,
+      0.050675232949356046,
+      0.05098393244871468,
+      -0.1575957746399964,
+      -0.08003280542270723,
+      0.052970372151411434,
+      0.062103890878191674,
+      -0.04623451131925484,
+      -0.10739904421710013,
+      -0.11439015972665773,
+      0.09104110766091043,
+      0.02117127737131141,
+      -0.036444854581729094,
+      -0.10372224491733399,
+      -0.02139364887107252,
+      -0.06192818800099873,
+      -0.0511258822279971,
+      -0.17787561424629703,
+      -0.08977304453635902,
+      -0.08518688965000497,
+      -0.10356569045112125,
+      0.06388528188433673,
+      0.0629549149273452,
+      -0.02242297028034587,
+      -0.10944108391007991,
+      -0.003020943984016137,
+      -0.06541263207182622,
+      -0.06102460375843633,
+      -0.06807297684030585,
+      -0.06565537121710185,
+      0.012384924474246328,
+      0.04005835863933772,
+      0.10579449154753512,
+      -0.0600659349304949,
+      0.11812152973641757,
+      0.07506023703333575,
+      0.39150565188241077,
+      -0.07936417730897373,
+      -0.0530644252694939,
+      0.08056151145595274,
+      -0.04337872544155796,
+      -0.0679388245949583,
+      0.05662661191477714,
+      0.032690380322732325,
+      0.0014762884262889552,
+      -0.0007227639525115932,
+      0.029566284364851207,
+      -0.054259943639804964
+    ]
+  ],
+  "intercept": [
+    1.5716326863854808,
+    1.5672624332266585,
+    -1.4683556840546705,
+    -2.286468495222857,
+    1.8128857446388114,
+    -1.1969566849734232
+  ],
+  "means": [
+    6.786002996228572,
+    10.534690561229345,
+    12.550956241428198,
+    3.221243291046527,
+    11.682210763576844,
+    9.640700050202915,
+    10.689995928879402,
+    9.514757428341417,
+    10.29221582021246,
+    11.30447361208262,
+    10.182626194243664,
+    11.030653902050519,
+    12.06299857681101,
+    11.30059198932405,
+    10.01140838309478,
+    12.261237897026138,
+    8.653559435618016,
+    12.609911210239881,
+    12.410419051743258,
+    10.155599805561424,
+    8.015829903661698,
+    8.276553900142627,
+    8.818268190664108,
+    8.281275689549041,
+    8.07598521090511,
+    7.4461173720716385,
+    11.085575698132992,
+    10.016559141468262,
+    8.890329419821523,
+    9.121912497533735,
+    10.368541892416456,
+    9.063134033028795,
+    7.921945142199805,
+    6.305967800131346,
+    10.421738448795706,
+    6.700182733319085,
+    8.070846805606768,
+    11.922442471694541,
+    11.545314350297371,
+    6.330472189806367,
+    10.962644305370585,
+    10.501810760646167,
+    11.37963930463893,
+    9.20315607794519,
+    9.811771151378045,
+    7.694113880737027,
+    7.898279565554897,
+    10.38157820724593,
+    8.404867910420482,
+    12.545039399805038,
+    7.55671797935885,
+    7.23044194088487,
+    9.25282836038792,
+    9.809270737028859,
+    10.316092946220197,
+    8.701457073452486,
+    10.732751396942199,
+    9.956582662171577,
+    10.455673954849319,
+    10.055694733977843,
+    6.512988859041149,
+    7.983558644878818,
+    10.63421244117347,
+    7.804216754309393,
+    7.889353969976176,
+    7.4443335281572995,
+    9.72576853820843,
+    9.475313329556661,
+    10.85418623475706,
+    8.264455578326885,
+    8.264586254110851,
+    8.377854136418534,
+    10.47645263971337,
+    10.140736872764872,
+    8.22609263263366,
+    8.850549890905116,
+    7.614913563803165,
+    7.446087784624852,
+    7.5792006942923535,
+    8.452192133935474,
+    9.653048560397846,
+    8.446988030780087,
+    7.6492451541882875,
+    10.331980251864538,
+    7.874961727418749,
+    6.126567918691132,
+    7.1393023090681975,
+    9.765716075578363,
+    4.081892171169115,
+    8.437910068964179,
+    5.763008615466371,
+    10.092119808125691,
+    8.453167748944221,
+    8.196747057580065,
+    10.057103133469104,
+    7.00915121286572,
+    4.980139427637128,
+    8.29552439209097,
+    8.018843722710916,
+    7.772747990927676
+  ],
+  "stds": [
+    1.684823109621844,
+    2.4541959756188843,
+    2.0377856012719424,
+    0.5685840751829014,
+    2.1262385861369384,
+    2.3121863607059936,
+    0.8438783341341468,
+    1.6695970789696344,
+    1.8014122217778306,
+    2.2492065388321536,
+    1.6320032387870442,
+    2.559979248977326,
+    2.6226453314770635,
+    2.0769035820424167,
+    1.7517376633541288,
+    2.229542837713244,
+    2.072056476337079,
+    2.4079524570468958,
+    2.6377711005908266,
+    1.705153014833826,
+    1.6844550275372432,
+    1.4974851379937073,
+    1.5628414857721198,
+    1.5527226364887057,
+    2.9070580853070878,
+    1.5051381320742003,
+    0.5831917493642171,
+    0.6939481940031745,
+    1.4475809471064225,
+    0.4882612381094866,
+    0.6269068450914478,
+    1.9196466197301112,
+    1.374456229779881,
+    1.288292571831583,
+    1.951861714263203,
+    1.5386909295017244,
+    1.596734730755565,
+    2.7134744859291624,
+    2.6371046720521307,
+    1.36414464191262,
+    1.9290966946949368,
+    2.183223947900325,
+    2.193250664749622,
+    1.9250737838012586,
+    2.1638608255707377,
+    1.3702061205626923,
+    1.4420626750023176,
+    2.4392734989097593,
+    0.6872513198029422,
+    2.6261348547261,
+    0.9769395465151414,
+    0.9401537086360967,
+    0.6219526780890875,
+    0.6170913559012502,
+    0.6717419222714394,
+    2.023878575678854,
+    2.0707641493419082,
+    0.7258533900802806,
+    1.931663707146651,
+    2.0724292320372033,
+    1.6018807528194405,
+    1.7888204093527997,
+    0.6457475296755685,
+    0.6301718205503904,
+    1.0492057287699226,
+    1.8568624019068485,
+    2.310851006149543,
+    2.051609069645895,
+    2.376246993042327,
+    1.414097892616561,
+    2.0126535408472583,
+    1.761065718218643,
+    1.6835904341807948,
+    0.5229707469740977,
+    1.1461242849319788,
+    1.7346987990548166,
+    1.729038162279385,
+    1.4944572887497736,
+    3.6259774532018905,
+    2.3363092315380607,
+    2.0837854698355165,
+    1.0548876129878308,
+    0.7053499638470961,
+    0.5881427821939678,
+    0.5899840260032251,
+    1.8237671772263992,
+    0.6983749310947983,
+    0.6826338756865405,
+    0.5905597937815773,
+    0.9328352314015753,
+    1.5422145015270852,
+    0.6638013427705343,
+    1.202482069238896,
+    1.069309020668318,
+    0.538050475834911,
+    0.5744819669289065,
+    0.6305249516174177,
+    0.6939338536019748,
+    0.7957080157324746,
+    0.9213424983018096
+  ]
+};
+        const DB_MODEL = {
+  "classes": [
+    "0",
+    "1"
+  ],
+  "features": [
+    "HighBP",
+    "HighChol",
+    "CholCheck",
+    "BMI",
+    "Smoker",
+    "Stroke",
+    "HeartDiseaseorAttack",
+    "PhysActivity",
+    "Fruits",
+    "Veggies",
+    "HvyAlcoholConsump",
+    "AnyHealthcare",
+    "NoDocbcCost",
+    "GenHlth",
+    "MentHlth",
+    "PhysHlth",
+    "DiffWalk",
+    "Sex",
+    "Age",
+    "Education",
+    "Income"
+  ],
+  "coef": [
+    0.3718367996146268,
+    0.29434667873388165,
+    0.2479067258723447,
+    0.5284285043742103,
+    0.007153988155461076,
+    0.030311733701289555,
+    0.05170849347888245,
+    -0.010219401235849196,
+    -0.03403260029470587,
+    0.006691059552710489,
+    -0.17827597388621763,
+    0.006868530017598651,
+    0.019062078609805286,
+    0.716957401405974,
+    -0.060338752877365884,
+    -0.10984575906994859,
+    0.022704600232476266,
+    0.13796697612215242,
+    0.5245380630291473,
+    -0.016022819907142175,
+    -0.09149117399184169
+  ],
+  "intercept": -0.7165033739697091,
+  "means": [
+    0.4289951907915484,
+    0.42430424156417534,
+    0.9624182040365815,
+    28.377961408073162,
+    0.4428610848312835,
+    0.040405234941658784,
+    0.09424767423525701,
+    0.7569920766319773,
+    0.6344262456638284,
+    0.811425812046673,
+    0.055729659413434246,
+    0.9511490854619994,
+    0.0846243298643961,
+    2.5118357773573003,
+    3.189796199936928,
+    4.250817959634185,
+    0.16815968937243772,
+    0.441013284452854,
+    8.03282678965626,
+    5.049925102491327,
+    6.050831756543677
+  ],
+  "stds": [
+    0.4949326389209661,
+    0.49423693928603246,
+    0.19018255591820837,
+    6.598276964478023,
+    0.4967244149156977,
+    0.19690772440655582,
+    0.29217297981932194,
+    0.4288998397625999,
+    0.4815906814679122,
+    0.3911699932140377,
+    0.22939891995189707,
+    0.2155562633903306,
+    0.2783218508478951,
+    1.0683754305956443,
+    7.417595440588827,
+    8.725624601014863,
+    0.3740080323236427,
+    0.4965083759504567,
+    3.0513799829221417,
+    0.9863817644527818,
+    2.0726558842356524
+  ],
+  "best_threshold": 0.62
+};
+        const BC_CLASS_MAP = {
+  "0": "HER2-positive Subtype",
+  "1": "Basal-like (Triple Negative - TNBC)",
+  "2": "Mẫu dòng tế bào (Cell Line Samples)",
+  "3": "Luminal A Subtype",
+  "4": "Luminal B Subtype",
+  "5": "Normal-like Breast Subtype",
+  "HER": "HER2-positive Subtype",
+  "basal": "Basal-like (Triple Negative - TNBC)",
+  "cell_line": "Mẫu dòng tế bào (Cell Line Samples)",
+  "luminal_A": "Luminal A Subtype",
+  "luminal_B": "Luminal B Subtype",
+  "normal": "Normal-like Breast Subtype"
+};
+    
+    </script>
+    
+    <!-- TRANSLATIONS DICTIONARY -->
+    <script>
+        const TRANSLATIONS = {
+            vi: {
+                subtitle: "Hỗ trợ quyết định lâm sàng",
+                experiment_header: "Thử nghiệm lâm sàng",
+                bc_title: "Biểu hiện gene ung thư vú",
+                bc_subtitle: "Dự báo molecular subtype",
+                db_title: "Biểu hiện lâm sàng đái tháo đường",
+                db_subtitle: "Đánh giá nguy cơ tiểu đường",
+                
+                db_patient_indicators: "Chỉ số lâm sàng bệnh nhân",
+                db_use_sample: "Sử dụng mẫu",
+                db_bmi: "Chỉ số BMI",
+                db_age: "Nhóm tuổi (BRFSS)",
+                db_genhlth: "Đánh giá sức khỏe chung",
+                db_sex: "Giới tính",
+                db_physhlth: "Số ngày thể chất yếu (trong 30 ngày)",
+                db_menthlth: "Số ngày tinh thần kém (trong 30 ngày)",
+                db_income: "Mức thu nhập",
+                db_education: "Trình độ học vấn",
+                db_history_lifestyle: "Tiền sử bệnh & Lối sống",
+                db_highbp: "Cao huyết áp",
+                db_highchol: "Mỡ máu cao",
+                db_cholcheck: "Kiểm tra mỡ máu",
+                db_smoker: "Từng hút thuốc",
+                db_stroke: "Từng đột quỵ",
+                db_heart: "Bệnh tim mạch",
+                db_physact: "Hoạt động thể chất",
+                db_fruits: "Ăn trái cây hàng ngày",
+                db_veggies: "Ăn rau xanh hàng ngày",
+                db_alcohol: "Uống nhiều rượu",
+                db_healthcare: "Bảo hiểm y tế",
+                db_nodoc: "Không đi khám vì tiền",
+                db_diffwalk: "Khó khăn khi đi lại",
+                db_btn_predict: "Thực hiện Suy luận",
+                
+                bc_gene_expression: "Biểu hiện Gene bệnh nhân",
+                bc_use_sample: "Sử dụng mẫu",
+                bc_upload_csv: "Tải lên file CSV biểu hiện gene",
+                bc_upload_desc: "Tự động đối chiếu 105 gen tối ưu hóa",
+                bc_btn_predict: "Phân tích Subtype",
+                
+                result_title: "Kết quả suy luận phân tích",
+                result_not_run: "Chưa thực hiện tính toán",
+                result_risk_score: "Chỉ số nguy cơ / Độ tin cậy",
+                result_risk_high: "Nhóm nguy cơ cao",
+                result_risk_low: "Nhóm nguy cơ thấp",
+                
+                audit_title: "Bảng kiểm toán tiền xử lý (Preprocessing Audit)",
+                audit_feature: "Đặc trưng",
+                audit_raw: "Giá trị thô",
+                audit_mean: "Mean tập train",
+                audit_std: "Std tập train",
+                audit_zscore: "Chuẩn hóa (Z-Score)",
+                audit_note: "* Bảng kiểm toán minh chứng khâu chuẩn hóa trong pipeline nghiên cứu. Công thức: Z-Score = (Raw - Mean) / Std. Biến chuẩn hóa được nhân với trọng số mô hình để tránh lỗi thiên lệch đơn vị.",
+                
+                shap_title: "Giải thích đóng góp cục bộ (Local Feature Attribution)",
+                shap_x_axis: "Hệ số tác động cục bộ (Attribution value)"
+            },
+            en: {
+                subtitle: "Clinical Decision Support",
+                experiment_header: "Clinical Experiments",
+                bc_title: "Breast Cancer Gene Expression",
+                bc_subtitle: "Predict molecular subtype",
+                db_title: "Diabetes Clinical Indicators",
+                db_subtitle: "Predict diabetes risk category",
+                
+                db_patient_indicators: "Patient Clinical Indicators",
+                db_use_sample: "Use Sample Preset",
+                db_bmi: "BMI Indicator",
+                db_age: "Age Category (BRFSS)",
+                db_genhlth: "General Health Rating",
+                db_sex: "Sex",
+                db_physhlth: "Physical Illness Days (in 30 days)",
+                db_menthlth: "Mental Illness Days (in 30 days)",
+                db_income: "Annual Income Range",
+                db_education: "Education Level",
+                db_history_lifestyle: "Medical History & Lifestyle",
+                db_highbp: "High Blood Pressure",
+                db_highchol: "High Cholesterol",
+                db_cholcheck: "Cholesterol Checked",
+                db_smoker: "Smoker (100+ cigs)",
+                db_stroke: "Stroke History",
+                db_heart: "Heart Disease/Attack",
+                db_physact: "Physical Activity",
+                db_fruits: "Eat Fruits Daily",
+                db_veggies: "Eat Veggies Daily",
+                db_alcohol: "Heavy Drinking",
+                db_healthcare: "Have Health Insurance",
+                db_nodoc: "No Doctor due to Cost",
+                db_diffwalk: "Difficulty Walking",
+                db_btn_predict: "Run Inference",
+                
+                bc_gene_expression: "Patient Gene Expression",
+                bc_use_sample: "Use Sample Preset",
+                bc_upload_csv: "Upload Gene Expression CSV File",
+                bc_upload_desc: "Automatically maps to the 105 optimized genes",
+                bc_btn_predict: "Predict Subtype",
+                
+                result_title: "Inference Analysis Output",
+                result_not_run: "No calculation performed yet",
+                result_risk_score: "Risk Index / Confidence",
+                result_risk_high: "High Risk Group",
+                result_risk_low: "Low Risk Group",
+                
+                audit_title: "Preprocessing Audit Table",
+                audit_feature: "Feature",
+                audit_raw: "Raw Value",
+                audit_mean: "Train Mean",
+                audit_std: "Train Std",
+                audit_zscore: "Normalized (Z-Score)",
+                audit_note: "* Preprocessing audit displays real-time standardization inside the research pipeline: Z-Score = (Raw - Mean) / Std. Standardized variables prevent model unit bias.",
+                
+                shap_title: "Local Feature Attribution (SHAP)",
+                shap_x_axis: "Attribution value (SHAP)"
+            }
+        };
+
+        const EN_METADATA = {
+            thesis_desc: "Dashboard được xây dựng nhằm mục đích thực nghiệm cho khóa luận tốt nghiệp \"Mô hình dự đoán trong dữ liệu y tế\", kết quả hiển thị không đại diện cho kết luận hoặc chẩn đoán lâm sàng.",
+            bc_instructions: "Enter gene expression values (Standardized Z-score):",
+            sex_options: [
+                { value: "0", text: "Female" },
+                { value: "1", text: "Male" }
+            ],
+            genhlth_options: [
+                { value: "1", text: "Excellent" },
+                { value: "2", text: "Very Good" },
+                { value: "3", text: "Good" },
+                { value: "4", text: "Fair" },
+                { value: "5", text: "Poor" }
+            ],
+            age_options: [
+                { value: "1", text: "18-24 years" },
+                { value: "2", text: "25-29 years" },
+                { value: "3", text: "30-34 years" },
+                { value: "4", text: "35-39 years" },
+                { value: "5", text: "40-44 years" },
+                { value: "6", text: "45-49 years" },
+                { value: "7", text: "50-54 years" },
+                { value: "8", text: "55-59 years" },
+                { value: "9", text: "60-64 years" },
+                { value: "10", text: "65-69 years" },
+                { value: "11", text: "70-74 years" },
+                { value: "12", text: "75-79 years" },
+                { value: "13", text: "80 years or older" }
+            ],
+            income_options: [
+                { value: "1", text: "< 10k USD" },
+                { value: "2", text: "10k-15k USD" },
+                { value: "3", text: "15k-20k USD" },
+                { value: "4", text: "20k-25k USD" },
+                { value: "5", text: "25k-35k USD" },
+                { value: "6", text: "35k-50k USD" },
+                { value: "7", text: "50k-75k USD" },
+                { value: "8", text: "> 75k USD" }
+            ],
+            education_options: [
+                { value: "1", text: "Primary school incomplete" },
+                { value: "2", text: "Middle school incomplete" },
+                { value: "3", text: "High school incomplete" },
+                { value: "4", text: "High school graduate" },
+                { value: "5", text: "Some college/university" },
+                { value: "6", text: "College graduate or higher" }
+            ]
+        };
+
+        const VI_METADATA = {
+            thesis_desc: "Dashboard được xây dựng nhằm mục đích thực nghiệm cho khóa luận tốt nghiệp \"Mô hình dự đoán trong dữ liệu y tế\", kết quả hiển thị không đại diện cho kết luận hoặc chẩn đoán lâm sàng.",
+            bc_instructions: "Nhập giá trị biểu hiện gen (Standardized Z-score):",
+            sex_options: [
+                { value: "0", text: "Nữ" },
+                { value: "1", text: "Nam" }
+            ],
+            genhlth_options: [
+                { value: "1", text: "Rất Tốt (Excellent)" },
+                { value: "2", text: "Khá Tốt (Very Good)" },
+                { value: "3", text: "Trung Bình Khá (Good)" },
+                { value: "4", text: "Yếu/Kém (Fair)" },
+                { value: "5", text: "Rất Tệ (Poor)" }
+            ],
+            age_options: [
+                { value: "1", text: "18-24 tuổi" },
+                { value: "2", text: "25-29 tuổi" },
+                { value: "3", text: "30-34 tuổi" },
+                { value: "4", text: "35-39 tuổi" },
+                { value: "5", text: "40-44 tuổi" },
+                { value: "6", text: "45-49 tuổi" },
+                { value: "7", text: "50-54 tuổi" },
+                { value: "8", text: "55-59 tuổi" },
+                { value: "9", text: "60-64 tuổi" },
+                { value: "10", text: "65-69 tuổi" },
+                { value: "11", text: "70-74 tuổi" },
+                { value: "12", text: "75-79 tuổi" },
+                { value: "13", text: "80 tuổi trở lên" }
+            ],
+            income_options: [
+                { value: "1", text: "< 10k USD" },
+                { value: "2", text: "10k-15k USD" },
+                { value: "3", text: "15k-20k USD" },
+                { value: "4", text: "20k-25k USD" },
+                { value: "5", text: "25k-35k USD" },
+                { value: "6", text: "35k-50k USD" },
+                { value: "7", text: "50k-75k USD" },
+                { value: "8", text: "> 75k USD" }
+            ],
+            education_options: [
+                { value: "1", text: "Chưa xong tiểu học" },
+                { value: "2", text: "Chưa xong cấp 2" },
+                { value: "3", text: "Chưa xong cấp 3" },
+                { value: "4", text: "Tốt nghiệp cấp 3" },
+                { value: "5", text: "Học một số năm ĐH" },
+                { value: "6", text: "Tốt nghiệp Đại học trở lên" }
+            ]
+        };
+    </script>
+
+    <!-- CORE SCRIPTS -->
+    <script>
+        let currentDataset = "breast"; // Default to breast cancer
+        let currentLang = "vi";
+        let pgShapChart = null;
+        
+        function changeDataset(val) {
+            currentDataset = val;
+            
+            // Toggle active classes on tab selector - Square corners, no shadow
+            if (val === "breast") {
+                document.getElementById('btn-dataset-breast').className = "w-full text-left px-4 py-4 transition duration-300 flex items-center gap-4 active-tab glass-panel border border-slate-300 rounded-none";
+                document.getElementById('btn-dataset-diabetes').className = "w-full text-left px-4 py-4 transition duration-300 flex items-center gap-4 hover:bg-slate-50 border border-transparent rounded-none";
+            } else {
+                document.getElementById('btn-dataset-diabetes').className = "w-full text-left px-4 py-4 transition duration-300 flex items-center gap-4 active-tab glass-panel border border-slate-300 rounded-none";
+                document.getElementById('btn-dataset-breast').className = "w-full text-left px-4 py-4 transition duration-300 flex items-center gap-4 hover:bg-slate-50 border border-transparent rounded-none";
+            }
+            
+            renderPlaygroundTab();
+        }
+        
+        function switchLanguage(lang) {
+            currentLang = lang;
+            
+            // Toggle active classes on language buttons - stays rounded, no shadow
+            if (lang === "vi") {
+                document.getElementById('btn-lang-vi').className = "px-3 py-1 rounded-lg text-xs transition duration-200 bg-brand-500 text-white font-extrabold";
+                document.getElementById('btn-lang-en').className = "px-3 py-1 rounded-lg text-xs transition duration-200 text-slate-500 hover:text-slate-900";
+            } else {
+                document.getElementById('btn-lang-en').className = "px-3 py-1 rounded-lg text-xs transition duration-200 bg-brand-500 text-white font-extrabold";
+                document.getElementById('btn-lang-vi').className = "px-3 py-1 rounded-lg text-xs transition duration-200 text-slate-500 hover:text-slate-900";
+            }
+            
+            // Translate static elements with data-i18n
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (TRANSLATIONS[lang][key]) {
+                    el.innerText = TRANSLATIONS[lang][key];
+                }
+            });
+            
+            // Translate dynamic options & texts
+            const metadata = (lang === "vi") ? VI_METADATA : EN_METADATA;
+            document.getElementById('thesis-desc-text').innerText = metadata.thesis_desc;
+            document.getElementById('bc-input-instructions').innerText = metadata.bc_instructions;
+            
+            // Re-populate dropdowns with localized options
+            populateDropdowns(metadata);
+            
+            // Re-run the current prediction to update the localized display values
+            predictPlayground();
+        }
+        
+        function populateDropdowns(metadata) {
+            // Sex Select
+            const sexSelect = document.getElementById('db-sex');
+            const savedSex = sexSelect.value || "1";
+            sexSelect.innerHTML = metadata.sex_options.map(o => `<option value="${o.value}">${o.text}</option>`).join('');
+            sexSelect.value = savedSex;
+            
+            // General Health Select
+            const genhlthSelect = document.getElementById('db-genhlth');
+            const savedGenhlth = genhlthSelect.value || "2";
+            genhlthSelect.innerHTML = metadata.genhlth_options.map(o => `<option value="${o.value}">${o.text}</option>`).join('');
+            genhlthSelect.value = savedGenhlth;
+            
+            // Age Select
+            const ageSelect = document.getElementById('db-age');
+            const savedAge = ageSelect.value || "9";
+            ageSelect.innerHTML = metadata.age_options.map(o => `<option value="${o.value}">${o.text}</option>`).join('');
+            ageSelect.value = savedAge;
+            
+            // Income Select
+            const incomeSelect = document.getElementById('db-income');
+            const savedIncome = incomeSelect.value || "8";
+            incomeSelect.innerHTML = metadata.income_options.map(o => `<option value="${o.value}">${o.text}</option>`).join('');
+            incomeSelect.value = savedIncome;
+            
+            // Education Select
+            const educationSelect = document.getElementById('db-education');
+            const savedEducation = educationSelect.value || "6";
+            educationSelect.innerHTML = metadata.education_options.map(o => `<option value="${o.value}">${o.text}</option>`).join('');
+            educationSelect.value = savedEducation;
+        }
+        
+        function renderPlaygroundTab() {
+            const pgDbForm = document.getElementById('pg-form-diabetes');
+            const pgBcForm = document.getElementById('pg-form-breast');
+            const resTitle = document.getElementById('pg-result-title');
+            const resText = document.getElementById('pg-result-text');
+            const resScore = document.getElementById('pg-risk-score');
+            
+            resText.innerText = TRANSLATIONS[currentLang].result_not_run;
+            resScore.innerText = "--%";
+            document.getElementById('pg-audit-table-body').innerHTML = "";
+            if (pgShapChart) { pgShapChart.destroy(); pgShapChart = null; }
+            
+            // Clean show more button if exists
+            const existingBtn = document.getElementById('bc-pg-toggle-btn');
+            if (existingBtn) { existingBtn.remove(); }
+            
+            const metadata = (currentLang === "vi") ? VI_METADATA : EN_METADATA;
+            populateDropdowns(metadata);
+            
+            if (currentDataset === "diabetes") {
+                pgDbForm.classList.remove('hidden');
+                pgBcForm.classList.add('hidden');
+                resTitle.setAttribute('data-i18n', 'result_title');
+            } else {
+                pgDbForm.classList.add('hidden');
+                pgBcForm.classList.remove('hidden');
+                resTitle.setAttribute('data-i18n', 'result_title');
+                
+                const model = BC_MODEL;
+                const container = document.getElementById('bc-genes-grid-pg');
+                container.innerHTML = "";
+                model.features.forEach((gene, idx) => {
+                    const isTop = idx < 12;
+                    const displayClass = isTop ? "" : "hidden bc-pg-hidden-gene";
+                    container.innerHTML += `
+                        <div class="${displayClass} flex flex-col">
+                            <label class="block text-[9px] font-bold text-slate-500 mb-0.5 truncate select-none" title="${gene}">${gene}</label>
+                            <input type="number" id="bc-pg-gene-${idx}" step="0.01" value="0.0" 
+                                   class="w-full bg-white border border-slate-300 rounded-none px-2 py-1 text-slate-900 focus:outline-none focus:border-pink-500 text-xs text-center font-mono transition">
+                        </div>
+                    `;
+                });
+                
+                if (model.features.length > 12) {
+                    const form = document.getElementById('breast-form');
+                    const showMoreBtn = document.createElement('button');
+                    showMoreBtn.type = "button";
+                    showMoreBtn.id = "bc-pg-toggle-btn";
+                    showMoreBtn.className = "text-[11px] text-pink-500 hover:text-pink-600 font-bold flex items-center justify-center gap-1 mt-2.5 mx-auto transition select-none rounded-none";
+                    showMoreBtn.innerHTML = `<i class="fa-solid fa-plus"></i> <span id="bc-toggle-text">${currentLang === "vi" ? "Xem toàn bộ " + model.features.length + " gen" : "View all " + model.features.length + " genes"}</span>`;
+                    showMoreBtn.onclick = function() {
+                        const hidden = document.querySelectorAll('.bc-pg-hidden-gene');
+                        const isHidden = hidden[0].classList.contains('hidden');
+                        hidden.forEach(el => el.classList.toggle('hidden'));
+                        
+                        if (isHidden) {
+                            showMoreBtn.innerHTML = `<i class="fa-solid fa-minus"></i> <span id="bc-toggle-text">${currentLang === "vi" ? "Ẩn bớt gen phụ" : "Hide minor genes"}</span>`;
+                        } else {
+                            showMoreBtn.innerHTML = `<i class="fa-solid fa-plus"></i> <span id="bc-toggle-text">${currentLang === "vi" ? "Xem toàn bộ " + model.features.length + " gen" : "View all " + model.features.length + " genes"}</span>`;
+                        }
+                    };
+                    form.insertBefore(showMoreBtn, form.lastElementChild);
+                }
+            }
+        }
+        
+        function loadSampleDiabetes(riskLevel = 'high') {
+            const sample = SAMPLES['db_' + riskLevel];
+            if (!sample) return;
+            
+            // Set simple numeric fields
+            document.getElementById('db-bmi').value = sample.BMI;
+            document.getElementById('db-physhlth').value = sample.PhysHlth;
+            document.getElementById('db-menthlth').value = sample.MentHlth;
+            
+            // Set select fields
+            document.getElementById('db-age').value = sample.Age;
+            document.getElementById('db-genhlth').value = sample.GenHlth;
+            document.getElementById('db-sex').value = sample.Sex;
+            document.getElementById('db-income').value = sample.Income;
+            document.getElementById('db-education').value = sample.Education;
+            
+            // Set checkboxes
+            const cbMap = {
+                "HighBP": "db-highbp",
+                "HighChol": "db-highchol",
+                "CholCheck": "db-cholcheck",
+                "Smoker": "db-smoker",
+                "Stroke": "db-stroke",
+                "HeartDiseaseorAttack": "db-heart",
+                "PhysActivity": "db-physact",
+                "Fruits": "db-fruits",
+                "Veggies": "db-veggies",
+                "HvyAlcoholConsump": "db-alcohol",
+                "AnyHealthcare": "db-healthcare",
+                "NoDocbcCost": "db-nodoc",
+                "DiffWalk": "db-diffwalk"
+            };
+            
+            Object.keys(cbMap).forEach(key => {
+                document.getElementById(cbMap[key]).checked = (sample[key] === 1);
+            });
+            
+            predictPlayground();
+        }
+        
+        function loadSampleBreast(subtype) {
+            const sample = SAMPLES['bc_' + subtype];
+            if (!sample) return;
+            const model = BC_MODEL;
+            model.features.forEach((gene, idx) => {
+                const val = sample[gene] !== undefined ? sample[gene] : 0.0;
+                document.getElementById('bc-pg-gene-' + idx).value = val.toFixed(3);
+            });
+            predictPlayground();
+        }
+        
+        function parseBCCSVPlayground(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                const lines = text.split('\n');
+                if (lines.length < 2) return;
+                const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
+                const values = lines[1].split(',').map(v => parseFloat(v.trim()));
+                let count = 0;
+                const model = BC_MODEL;
+                model.features.forEach((gene, idx) => {
+                    const headerIdx = headers.indexOf(gene);
+                    if (headerIdx !== -1) {
+                        const val = values[headerIdx];
+                        if (!isNaN(val)) {
+                            document.getElementById('bc-pg-gene-' + idx).value = val.toFixed(3);
+                            count++;
+                        }
+                    }
+                });
+                const alertMsg = currentLang === "vi" 
+                    ? `Đã khớp thành công ${count} / ${model.features.length} gen biểu hiện từ file CSV!` 
+                    : `Successfully matched ${count} / ${model.features.length} expression genes from CSV file!`;
+                alert(alertMsg);
+                predictPlayground();
+            };
+            reader.readAsText(file);
+        }
+        
+        function predictPlayground() {
+            const auditBody = document.getElementById('pg-audit-table-body');
+            auditBody.innerHTML = "";
+            const bannerEl = document.getElementById('pg-result-banner');
+            const resultTextEl = document.getElementById('pg-result-text');
+            const iconEl = document.getElementById('pg-result-icon');
+            const scoreEl = document.getElementById('pg-risk-score');
+            
+            // Check if form elements exist. If not, wait.
+            if (currentDataset === "diabetes" && !document.getElementById('db-bmi')) return;
+            if (currentDataset === "breast" && !document.getElementById('bc-pg-gene-0')) return;
+            
+            const shapData = [];
+            
+            if (currentDataset === "diabetes") {
+                let z = DB_MODEL.intercept;
+                DB_MODEL.features.forEach((feat, i) => {
+                    let val = 0;
+                    if (feat === "BMI") val = parseFloat(document.getElementById('db-bmi').value) || 22;
+                    else if (feat === "Age") val = parseInt(document.getElementById('db-age').value) || 9;
+                    else if (feat === "GenHlth") val = parseInt(document.getElementById('db-genhlth').value) || 2;
+                    else if (feat === "Sex") val = parseInt(document.getElementById('db-sex').value) || 1;
+                    else if (feat === "PhysHlth") val = parseFloat(document.getElementById('db-physhlth').value) || 0;
+                    else if (feat === "MentHlth") val = parseFloat(document.getElementById('db-menthlth').value) || 0;
+                    else if (feat === "Income") val = parseInt(document.getElementById('db-income').value) || 8;
+                    else if (feat === "Education") val = parseInt(document.getElementById('db-education').value) || 6;
+                    else {
+                        const idMap = {
+                            "HighBP": "db-highbp",
+                            "HighChol": "db-highchol",
+                            "CholCheck": "db-cholcheck",
+                            "Smoker": "db-smoker",
+                            "Stroke": "db-stroke",
+                            "HeartDiseaseorAttack": "db-heart",
+                            "PhysActivity": "db-physact",
+                            "Fruits": "db-fruits",
+                            "Veggies": "db-veggies",
+                            "HvyAlcoholConsump": "db-alcohol",
+                            "AnyHealthcare": "db-healthcare",
+                            "NoDocbcCost": "db-nodoc",
+                            "DiffWalk": "db-diffwalk"
+                        };
+                        val = document.getElementById(idMap[feat]).checked ? 1 : 0;
+                    }
+                    const mean = DB_MODEL.means[i];
+                    const std = DB_MODEL.stds[i];
+                    const scaledVal = (val - mean) / std;
+                    z += DB_MODEL.coef[i] * scaledVal;
+                    const impact = DB_MODEL.coef[i] * scaledVal;
+                    
+                    shapData.push({ name: feat, impact: impact });
+                    auditBody.innerHTML += `
+                        <tr class="hover:bg-slate-50">
+                            <td class="px-3 py-1.5 font-semibold text-slate-700">${feat}</td>
+                            <td class="px-3 py-1.5 text-right font-bold text-slate-900">${val}</td>
+                            <td class="px-3 py-1.5 text-right text-slate-400">${mean.toFixed(2)}</td>
+                            <td class="px-3 py-1.5 text-right text-slate-400">${std.toFixed(2)}</td>
+                            <td class="px-3 py-1.5 text-right font-bold text-brand-500">${scaledVal >= 0 ? '+' : ''}${scaledVal.toFixed(3)}</td>
+                        </tr>
+                    `;
+                });
+                
+                const risk = 1.0 / (1.0 + Math.exp(-z));
+                scoreEl.innerText = (risk * 100).toFixed(1) + "%";
+                const threshold = DB_MODEL.best_threshold || 0.62;
+                iconEl.innerHTML = '<i class="fa-solid fa-stethoscope"></i>';
+                
+                if (risk >= threshold) {
+                    bannerEl.className = "glass-panel p-6 border-l-4 border-rose-500 bg-rose-50 flex items-center justify-between rounded-none";
+                    resultTextEl.innerHTML = `<span class="text-rose-600 font-extrabold uppercase text-xs tracking-wider block mb-0.5">${currentLang === "vi" ? "Kết quả đánh giá" : "Diagnostic Output"}</span>${TRANSLATIONS[currentLang].result_risk_high}`;
+                    scoreEl.className = "text-3xl font-black font-sans text-rose-600";
+                    iconEl.className = "w-12 h-12 rounded-none flex items-center justify-center text-2xl bg-rose-100 text-rose-600 border border-rose-200";
+                } else {
+                    bannerEl.className = "glass-panel p-6 border-l-4 border-emerald-500 bg-emerald-50 flex items-center justify-between rounded-none";
+                    resultTextEl.innerHTML = `<span class="text-emerald-600 font-extrabold uppercase text-xs tracking-wider block mb-0.5">${currentLang === "vi" ? "Kết quả đánh giá" : "Diagnostic Output"}</span>${TRANSLATIONS[currentLang].result_risk_low}`;
+                    scoreEl.className = "text-3xl font-black font-sans text-emerald-600";
+                    iconEl.className = "w-12 h-12 rounded-none flex items-center justify-center text-2xl bg-emerald-100 text-emerald-600 border border-emerald-200";
+                }
+                
+                // Sort by impact magnitude for local SHAP contribution plot
+                shapData.sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact));
+                renderPlaygroundShapChart(shapData.slice(0, 8));
+            } else {
+                const model = BC_MODEL;
+                const logits = Array(model.classes.length).fill(0);
+                model.classes.forEach((c, classIdx) => { logits[classIdx] = model.intercept[classIdx]; });
+                
+                model.features.forEach((gene, featureIdx) => {
+                    const val = parseFloat(document.getElementById('bc-pg-gene-' + featureIdx).value) || 0.0;
+                    const mean = model.means[featureIdx];
+                    const std = model.stds[featureIdx];
+                    const scaledVal = (val - mean) / std;
+                    
+                    model.classes.forEach((c, classIdx) => {
+                        logits[classIdx] += model.coef[classIdx][featureIdx] * scaledVal;
+                    });
+                    
+                    auditBody.innerHTML += `
+                        <tr class="hover:bg-slate-50">
+                            <td class="px-3 py-1.5 font-semibold text-slate-700 truncate max-w-[120px]">${gene}</td>
+                            <td class="px-3 py-1.5 text-right font-bold text-slate-900">${val.toFixed(3)}</td>
+                            <td class="px-3 py-1.5 text-right text-slate-400">${mean.toFixed(3)}</td>
+                            <td class="px-3 py-1.5 text-right text-slate-400">${std.toFixed(3)}</td>
+                            <td class="px-3 py-1.5 text-right font-bold text-brand-500">${scaledVal >= 0 ? '+' : ''}${scaledVal.toFixed(3)}</td>
+                        </tr>
+                    `;
+                });
+                
+                const maxLogit = Math.max(...logits);
+                const expLogits = logits.map(l => Math.exp(l - maxLogit));
+                const sumExp = expLogits.reduce((a, b) => a + b, 0);
+                const probabilities = expLogits.map(e => e / sumExp);
+                
+                let bestClassIdx = 0, bestProb = 0;
+                probabilities.forEach((p, idx) => {
+                    if (p > bestProb) {
+                        bestProb = p;
+                        bestClassIdx = idx;
+                    }
+                });
+                
+                const bestSubtype = model.classes[bestClassIdx];
+                scoreEl.innerText = (bestProb * 100).toFixed(1) + "%";
+                
+                const translatedSubtype = BC_CLASS_MAP[bestSubtype] || bestSubtype;
+                resultTextEl.innerHTML = `<span class="text-pink-600 font-extrabold uppercase text-xs tracking-wider block mb-0.5">${currentLang === "vi" ? "Nhận diện Subtype" : "Predicted Subtype"}</span>${translatedSubtype}`;
+                
+                iconEl.innerHTML = '<i class="fa-solid fa-dna"></i>';
+                bannerEl.className = "glass-panel p-6 border-l-4 border-pink-500 bg-pink-50 flex items-center justify-between rounded-none";
+                scoreEl.className = "text-3xl font-black font-sans text-pink-600";
+                iconEl.className = "w-12 h-12 rounded-none flex items-center justify-center text-2xl bg-pink-100 text-pink-600 border border-pink-200";
+                
+                // Get local SHAP contributions for the best predicted class
+                model.features.forEach((gene, featureIdx) => {
+                    const val = parseFloat(document.getElementById('bc-pg-gene-' + featureIdx).value) || 0.0;
+                    const mean = model.means[featureIdx];
+                    const std = model.stds[featureIdx];
+                    const scaledVal = (val - mean) / std;
+                    
+                    const weight = model.coef[bestClassIdx][featureIdx];
+                    const impact = weight * scaledVal;
+                    
+                    shapData.push({
+                        name: gene,
+                        impact: impact
+                    });
+                });
+                
+                shapData.sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact));
+                renderPlaygroundShapChart(shapData.slice(0, 8));
+            }
+        }
+        
+        function renderPlaygroundShapChart(shapData) {
+            const ctx = document.getElementById('chart-pg-shap').getContext('2d');
+            if (pgShapChart) {
+                pgShapChart.destroy();
+            }
+            
+            const labels = shapData.map(d => d.name);
+            const values = shapData.map(d => d.impact);
+            const colors = values.map(v => v >= 0 ? 'rgba(244, 63, 94, 0.75)' : 'rgba(16, 185, 129, 0.75)');
+            const borders = values.map(v => v >= 0 ? 'rgb(244, 63, 94)' : 'rgb(16, 185, 129)');
+            
+            pgShapChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: TRANSLATIONS[currentLang].shap_x_axis,
+                        data: values,
+                        backgroundColor: colors,
+                        borderColor: borders,
+                        borderWidth: 1.5,
+                        borderRadius: 0 // Không bo góc thanh bar
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(0, 0, 0, 0.05)', borderDash: [2, 2] },
+                            ticks: { color: '#64748b', font: { size: 9 } }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { color: '#334155', font: { size: 9, weight: 'bold' } }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // ON LOAD INITIALIZATION
+        window.onload = function() {
+            changeDataset('breast'); // Default to breast cancer
+            switchLanguage('vi');    // Default to Vietnamese localization
+        };
+    </script>
+</body>
+</html>

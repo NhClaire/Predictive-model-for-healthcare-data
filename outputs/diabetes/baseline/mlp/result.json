@@ -1,0 +1,25 @@
+{
+  "dataset": "diabetes",
+  "variant": "baseline",
+  "model": "mlp",
+  "training_samples": 202944,
+  "test_samples": 50736,
+  "selection_metric": "f1",
+  "best_cv_score": 0.25690435092340974,
+  "best_parameters": {
+    "model__alpha": 0.0001,
+    "model__hidden_layer_sizes": [
+      64
+    ]
+  },
+  "thresholds": [
+    0.24000000000000002
+  ],
+  "threshold_optimization_metric": "f1_binary",
+  "threshold_oof_score": 0.46927634189390727,
+  "f1_binary": 0.46465841850457235,
+  "f1_macro": 0.6722920479868727,
+  "roc_auc": 0.8256165763174359,
+  "brier_score": 0.09785197562706528,
+  "log_loss": 0.3156162783090327
+}

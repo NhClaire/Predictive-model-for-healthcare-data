@@ -1,0 +1,23 @@
+{
+  "dataset": "diabetes",
+  "variant": "smote",
+  "model": "svm_rbf",
+  "training_samples": 12000,
+  "test_samples": 50736,
+  "selection_metric": "f1",
+  "best_cv_score": 0.43260275998991393,
+  "best_parameters": {
+    "model__C": 1.0,
+    "model__gamma": 0.01
+  },
+  "thresholds": [
+    0.5700000000000001
+  ],
+  "threshold_optimization_metric": "f1_binary",
+  "threshold_oof_score": 0.43968711403869903,
+  "f1_binary": 0.4366055616713732,
+  "f1_macro": 0.6452626587195025,
+  "roc_auc": 0.8043963917522985,
+  "brier_score": 0.16922061155468465,
+  "log_loss": 0.49575943836398284
+}
