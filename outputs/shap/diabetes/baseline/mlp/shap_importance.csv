@@ -1,0 +1,43 @@
+class,feature,mean_abs_shap
+Không tiểu đường,GenHlth,0.04857204133091359
+Không tiểu đường,BMI,0.04536743511338799
+Không tiểu đường,Age,0.03662124937543617
+Không tiểu đường,HighBP,0.0339133089305047
+Không tiểu đường,HighChol,0.03126741043218125
+Không tiểu đường,Income,0.016296641614579027
+Không tiểu đường,Sex,0.013369822883832412
+Không tiểu đường,DiffWalk,0.00631320626763373
+Không tiểu đường,HeartDiseaseorAttack,0.0051021007335245085
+Không tiểu đường,PhysHlth,0.004490854033223762
+Không tiểu đường,HvyAlcoholConsump,0.003370294218331962
+Không tiểu đường,AnyHealthcare,0.0022575785962835196
+Không tiểu đường,MentHlth,0.0015829931275670314
+Không tiểu đường,Education,0.0015162469373152495
+Không tiểu đường,PhysActivity,0.0014957436628582493
+Không tiểu đường,Stroke,0.0011111258626618854
+Không tiểu đường,Veggies,0.0008109829683232179
+Không tiểu đường,Smoker,0.0007562334685051783
+Không tiểu đường,Fruits,0.0007253785077884133
+Không tiểu đường,NoDocbcCost,0.0003500807105564716
+Không tiểu đường,CholCheck,0.0
+Tiểu đường,GenHlth,0.04857204133091357
+Tiểu đường,BMI,0.04536743511338801
+Tiểu đường,Age,0.03662124937543617
+Tiểu đường,HighBP,0.033913308930504704
+Tiểu đường,HighChol,0.03126741043218125
+Tiểu đường,Income,0.016296641614579034
+Tiểu đường,Sex,0.013369822883832407
+Tiểu đường,DiffWalk,0.006313206267633721
+Tiểu đường,HeartDiseaseorAttack,0.005102100733524509
+Tiểu đường,PhysHlth,0.0044908540332237595
+Tiểu đường,HvyAlcoholConsump,0.003370294218331964
+Tiểu đường,AnyHealthcare,0.0022575785962835253
+Tiểu đường,MentHlth,0.0015829931275670327
+Tiểu đường,Education,0.001516246937315249
+Tiểu đường,PhysActivity,0.0014957436628582506
+Tiểu đường,Stroke,0.0011111258626618826
+Tiểu đường,Veggies,0.0008109829683232162
+Tiểu đường,Smoker,0.0007562334685051775
+Tiểu đường,Fruits,0.000725378507788414
+Tiểu đường,NoDocbcCost,0.0003500807105564692
+Tiểu đường,CholCheck,0.0

@@ -8,12 +8,11 @@ def _require_file(path: Path) -> None:
     if not path.exists():
         raise FileNotFoundError(
             f"Không tìm thấy dữ liệu: {path}\n"
-            "Xem README trong thư mục data để biết tên file cần dùng."
         )
 
 
 def load_breast_cancer(path: Path):
-    """Đọc GSE45827 và trả về X, y, bộ mã hóa nhãn."""
+    """Đọc GSE45827 và trả về X, y, encoder."""
     _require_file(path)
     frame = pd.read_csv(path)
     if "type" not in frame or "samples" not in frame:

@@ -38,13 +38,14 @@ class ShapConfig:
     # Chọn "breast_cancer" hoặc "diabetes".
     dataset: str = "breast_cancer"
 
-    # Ba giá trị Diabetes: "baseline", "smote", "smoteenn".
+    # Diabetes: "baseline", "smote", "smoteenn".
     # Breast Cancer chỉ dùng "baseline".
     variant: str = "baseline"
 
     # Điền tên mô hình tốt nhất sau khi xem metrics.csv.
     # Các tên hợp lệ: logistic_regression, svm_rbf, random_forest, xgboost, mlp.
-    model_name: str = "random_forest"
+    # Mặc định: Breast Cancer dùng logistic_regression, Diabetes dùng mlp.
+    model_name: str = "logistic_regression"
 
     # Để None: tự tìm model theo dataset/variant/model_name ở trên.
     # Hoặc điền đường dẫn tương đối/tuyệt đối tới một file .joblib.

@@ -13,6 +13,9 @@ data/
 *.joblib
 *.cache
 
+# Ignore tests folder
+tests/
+
 # OS metadata
 .DS_Store
 Thumbs.db
